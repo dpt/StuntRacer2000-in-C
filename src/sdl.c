@@ -500,7 +500,7 @@ int main(int argc, char **argv)
   h.track = argc == 4 ? atoi(argv[3]) : 0;
   h.shot_at = env != NULL ? atoi(env) : -1;
   env = getenv("SR_HZ");
-  h.hz = env != NULL ? atoi(env) : 60;
+  h.hz = env != NULL && atoi(env) > 0 ? atoi(env) : 60;  /* unset or not a number: 60 */
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;
