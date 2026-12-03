@@ -323,7 +323,7 @@ static void engine_sound(struct sr *g)
     old = rd32(g, 0x5B9DC);
     wr32(g, 0x5B9DC, d);
   }
-  r0 = old - d;
+  r0 = rate_frame(g, old - d);  /* the change over a 10 Hz frame */
   sb = d;
   fpd = r0 + asr(r0, 1);
   ip = 0;
@@ -334,7 +334,7 @@ static void engine_sound(struct sr *g)
     d2 = asr(r2 - rd32(g, r8 + 4), 10);
     a = car_angle(g, d1, d2, 0x5B5BC);
     d = along(g, d1, d2, a & ~3);
-    ip = rd32(g, 0x5B9DC) - d;
+    ip = rate_frame(g, rd32(g, 0x5B9DC) - d);
     wr32(g, 0x5B9DC, d);
     sl = d;
     ip = clamp_pitch(ip + asr(ip, 1));
