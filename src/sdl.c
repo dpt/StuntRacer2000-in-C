@@ -180,6 +180,13 @@ static void controls(void         *opaque,
   win = SDL_GetRenderWindow(p->ren);
   if (SDL_GetWindowRelativeMouseMode(win) != (grab != 0))
     SDL_SetWindowRelativeMouseMode(win, grab != 0);
+  /* Text input only off the race: on, macOS's press and hold pops up its
+   * accent menu over a held key.
+   */
+  if (method != NULL && SDL_TextInputActive(win))
+    SDL_StopTextInput(win);
+  else if (method == NULL && !SDL_TextInputActive(win))
+    SDL_StartTextInput(win);
 }
 
 static void save_keys(const struct platform *p, const char *path)
