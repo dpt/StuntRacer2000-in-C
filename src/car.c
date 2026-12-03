@@ -5,6 +5,7 @@
  * labels after ARM addresses. Globals of the original live in its literal
  * pools and are kept there (see mem.h).
  */
+#include <stddef.h>
 #include "car.h"
 #include "fixmath.h"
 #include "mem.h"
@@ -333,7 +334,7 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
     sb = F(0x18);
     if (sb == 0)
       return;
-    if (sb != 3)
+    if (sb != 3 && g->tick)   /* zoom and orbit at the original's 10 Hz */
     {
       if (g->key_state[lr != 2 ? 0x14 : 0x1D])
       {
@@ -385,10 +386,11 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
     sb -= 0x5A0000;
   sb = asr(sb, 10) & ~3;
   sl = F(0x9C);
-  if (sb > sl + 0x80)
-    sb = sl + 0x80;
-  if (sb < sl - 0x80)
-    sb = sl - 0x80;
+  r5 = rate_step(g, 0x80) & ~3; /* slew a step, kept a table offset */
+  if (sb > sl + r5)
+    sb = sl + r5;
+  if (sb < sl - r5)
+    sb = sl - r5;
   S(0x9C, sb);
   r4 += sb;
   if (r4 < 0)
@@ -414,19 +416,21 @@ static int32_t rev_power(int32_t lr)
   return lr < 0 ? 0 : lr;
 }
 
-/* Snap the heading to a multiple of 90 degrees when within &6000. */
-static int32_t snap(int32_t r2)
+/* Snap the heading to a multiple of 90 degrees when within w: &6000 at
+ * 10 Hz, less a step at N Hz, or a step's turn could never leave it.
+ */
+static int32_t snap(int32_t r2, int32_t w)
 {
   static const int32_t t[3] = { 0x168000, 0x2D0000, 0x438000 };
   int32_t              fp;
   int                  i;
 
-  if (r2 < 0x6000 || r2 > 0x59A000)
+  if (r2 < w || r2 > 0x5A0000 - w)
     return 0;
   for (i = 0; i < 3; i++)
   {
     fp = r2 - t[i];
-    if (fp <= 0x6000 && fp > -0x6000)
+    if (fp <= w && fp > -w)
       return t[i];
   }
   /* ponytail: when r2 - &438000 == -&6000 exactly, the original falls into
@@ -448,6 +452,7 @@ static void controls(struct sr *g, uint32_t car)
   int32_t  fp;
   int32_t  lr;
   uint32_t o;
+  int32_t  d;
 
   r3 = rd32(g, A_5ACD0);
   if (r3 != 0 && asr(F(0xEC), 6) + rd32(g, A_5ACD8) == 0x384)
@@ -491,13 +496,13 @@ static void controls(struct sr *g, uint32_t car)
       fp = 0x5A0000 - fp;
     if (fp < -0x2D0000)
       fp += 0x5A0000;
-    S(0xD4, fp);
+    S(0xD4, rate_frame(g, fp));  /* roll and heading rates, a frame's */
     fp = r2 - F(0xD8);
     if (fp > 0x2D0000)
       fp = 0x5A0000 - fp;
     if (fp < -0x2D0000)
       fp += 0x5A0000;
-    S(0xDC, fp);
+    S(0xDC, rate_frame(g, fp));
   }
   S(0xD0, r4);
   S(0xD8, r2);
@@ -512,60 +517,72 @@ static void controls(struct sr *g, uint32_t car)
   fp = 0x41000 - sb;
   if (fp < 0)
     fp = 0;
+  /* Per-frame changes come a step's worth at a time (rate_step); the
+   * integer stats at &A4, &A8 and &8C, and the boost timer &AC, change only
+   * on 10 Hz ticks.
+   */
   if (F(0xA0) != -8 && (r1 & 2))
   {
-    r8 = r8 - asr(lr, 4) - 0x100 - asr(fp, 7);
+    r8 -= rate_step(g, asr(lr, 4) + 0x100 + asr(fp, 7));
     if (r8 >= 0)
       r8 = 0;
-    S(0xA4, F(0xA4) - 3);
+    if (g->tick)
+      S(0xA4, F(0xA4) - 3);
   }
   ip = F(0xA0) != -8 ? 1 : 2;
   if (r1 & ip)
   {
-    r8 = r8 + asr(lr, 4) + 0x100 + asr(fp, 7);
+    r8 += rate_step(g, asr(lr, 4) + 0x100 + asr(fp, 7));
     if (r8 < 0)
       r8 = 0;
-    S(0xA4, F(0xA4) - 3);
+    if (g->tick)
+      S(0xA4, F(0xA4) - 3);
   }
   if (F(0x10C) == 0x2000000)
   {
-    sb -= asr(sb, 2);
+    sb -= rate_decay(g, sb, 2);
     goto L5BE18;
   }
-  if (r1 & 4)     /* accelerate */
+  if (r1 & 4)     /* accelerate; the original adds &1800, then takes it off */
   {
-    sb += 0x1800;
-    if (sb >= 0)
+    if (sb + 0x1800 >= 0)
     {
       lr = F(0xA8) - 2;
-      S(0xA8, lr);
+      if (g->tick)
+        S(0xA8, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(0xEC));
+      d = 0;
       if (r1 & 0x10)
       {
         ip = F(0x8C) + (F(0xC0) == 0 ? 4 : 3);
-        S(0x8C, ip > 0x1400 ? 0x1400 : ip);
+        if (g->tick)
+          S(0x8C, ip > 0x1400 ? 0x1400 : ip);
         if (ip <= 0x1400)
         {
-          S(0xA8, F(0xA8) - 3);
+          if (g->tick)
+            S(0xA8, F(0xA8) - 3);
           lr += 0x1000;
           lr += asr(lr, 2);
-          sb += 0x200;
+          d = 0x200;
         }
       }
       lr = asr(fp * lr, 10);
       lr = F(0x110) * lr;
-      sb += asr(lr, 15);
-      sb -= 0x1800;
+      sb += rate_step(g, d + asr(lr, 15));
+    }
+    else
+    {
+      sb += rate_step(g, 0x1800);
     }
   }
-  if (r1 & 8)     /* &5BD48: brake */
+  if (r1 & 8)     /* &5BD48: brake, with the same &1800 */
   {
-    sb -= 0x1800;
-    if (sb < 0)
+    if (sb - 0x1800 < 0)
     {
       lr = F(0xA8) - 2;
-      S(0xA8, lr);
+      if (g->tick)
+        S(0xA8, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(0xEC));
       if (r1 & 0x10)
@@ -573,16 +590,22 @@ static void controls(struct sr *g, uint32_t car)
         ip = F(0x8C) + 4;
         if (ip <= 0x1400)
         {
-          S(0x8C, ip);
-          S(0xA8, F(0xA8) - 2);
+          if (g->tick)
+          {
+            S(0x8C, ip);
+            S(0xA8, F(0xA8) - 2);
+          }
           lr += 0x2000;
           lr += asr(lr, 1);
         }
       }
       lr = fp * lr;
       fp += asr(lr, 13);
-      sb -= asr(fp, 3);
-      sb += 0x1800;
+      sb -= rate_step(g, asr(fp, 3));
+    }
+    else
+    {
+      sb -= rate_step(g, 0x1800);
     }
   }
   if ((r1 & 0x20) && F(0xAC) == 0x40)
@@ -590,14 +613,17 @@ static void controls(struct sr *g, uint32_t car)
   ip = F(0xAC);
   if (ip != 0 && ip <= 0x3F)
   {
-    S(0xAC, ip - 1);
-    S(0xA8, F(0xA8) - 0x1E);
-    sb += sb >= 0 ? 0x1800 : -0x1400;
+    if (g->tick)
+    {
+      S(0xAC, ip - 1);
+      S(0xA8, F(0xA8) - 0x1E);
+    }
+    sb += rate_step(g, sb >= 0 ? 0x1800 : -0x1400);
   }
 
 L5BE18:
   S(0x54, 0);
-  fp = shl(sb - sl, 3);
+  fp = shl(rate_frame(g, sb - sl), 3);  /* acceleration over a frame */
   if (fp > 0x20000)
     fp = 0x20000;
   if (fp < -0x20000)
@@ -606,28 +632,26 @@ L5BE18:
   if (F(0x88) != 1)
   {
     sb = asr(sb + sl, 1);
-    sb -= asr(sb, 6);
+    sb -= rate_decay(g, sb, 6);
     sl = sb;
   }
-  sb -= asr(sb, 7);
+  sb -= rate_decay(g, sb, 7);
   if (F(0xA0) == -5)
-    sb += sb >= 0 ? 0x2800 : -0x2800;
+    sb += rate_step(g, sb >= 0 ? 0x2800 : -0x2800);
   if (sb >= 0xA000 && F(0xA0) == -6)
-    sb -= 0x2800;
+    sb -= rate_step(g, 0x2800);
   S(0x94, asr(r8, 2) * asr(sb, 2));
   if (r8 > 0)
-    r8 -= 0xF6;
+    r8 -= rate_step(g, 0xF6);
   else if (r8 < 0)
-    r8 += 0xF6;
-  if (iabs(r8) < 0x200)
+    r8 += rate_step(g, 0xF6);
+  if (iabs(r8) < rate_step(g, 0x200)) /* the dead zone is against a step's steering */
     r8 = 0;
-  r8 -= asr(r8, 4);
+  r8 -= rate_decay(g, r8, 4);
   lr = r8 * asr(sb, 8);
-  r2 += asr(lr, 5);
-  r2 += asr(lr, 6);
-  r2 = wrap(r2 + asr(F(0xE8), 4));
+  r2 = wrap(r2 + rate_step(g, asr(lr, 5) + asr(lr, 6) + asr(F(0xE8), 4)));
   if (r8 <= 0x1000 && r8 >= -0x1000)
-    r2 = snap(r2);
+    r2 = snap(r2, rate_step(g, 0x6000));
   S(0x58, r2);    /* &5BF70 */
   S(0x5C, r3);
   S(0x60, r4);
@@ -635,13 +659,13 @@ L5BE18:
   S(0x74, sb);
   S(0x78, sl);
   fp = F(0xB0) - 1;
-  if (fp >= 0)
+  if (fp >= 0 && g->tick)
     S(0xB0, fp);
   wr32(g, G_LOOP, -1);
   fp = F(0xA0);
   if ((fp == -10 || fp == -8) && F(0x88) != 1)
   {
-    sb = shl(iabs(sb), 2);
+    sb = shl(rate_step(g, iabs(sb)), 2);  /* about to pass vertical this step */
     if (iabs(r3 - 0x168000) < sb || iabs(r3 - 0x438000) <= sb)
       wr32(g, G_LOOP, 7);
   }
@@ -753,6 +777,51 @@ L5C3EC:
       wr32(g, P_LEFT + (uint32_t)i * 8 + 4, asr(rd32(g, P_LEFT + (uint32_t)i * 8 + 4), k));
 }
 
+/* ----- grip at N Hz ----- */
+
+/* The grip test asks how far the velocity must change in a frame: at 10 Hz
+ * the new velocity (x, y) less last frame's (lx, ly). At N Hz that is the
+ * change in the target velocity over a step, scaled to a frame, plus what
+ * the last step left unmet, which a shorter step does not shrink. g->grip
+ * keeps each car's last target, the velocity its step ended with and
+ * whether the grip test ran in it; without them there is no history.
+ */
+static int32_t *grip_of(struct sr *g, uint32_t car)
+{
+  uint32_t i;
+
+  i = (car - 0x6E0BCu) / 0x124;
+  return i < 7 ? g->grip[i] : NULL;
+}
+
+static int32_t grip_change(struct sr *g,
+                           uint32_t   car,
+                           int32_t    x,
+                           int32_t    y,
+                           int32_t    lx,
+                           int32_t    ly)
+{
+  int32_t  none[5];
+  int32_t *k;
+  int32_t  dx;
+  int32_t  dy;
+
+  k = grip_of(g, car);
+  if (k == NULL)
+    k = none;
+  if (k == none || k[4] != 1 || k[2] != lx || k[3] != ly)
+  {
+    k[0] = lx;
+    k[1] = ly;
+  }
+  dx = iabs(rate_frame(g, x - k[0]) + k[0] - lx);
+  dy = iabs(rate_frame(g, y - k[1]) + k[1] - ly);
+  k[0] = x;
+  k[1] = y;
+  k[4] = 2;     /* ran in this step */
+  return dx > dy ? dx : dy;
+}
+
 /* &5BFE0..&5C818: move the car, in 1 or 8 substeps. */
 static void move(struct sr *g, uint32_t car)
 {
@@ -784,14 +853,23 @@ static void move(struct sr *g, uint32_t car)
       r5 = m12(sb, sin_at(g, (uint32_t)r2));
       r6 = sb * sin_at(g, (uint32_t)r3);
       r7 = cos_at(g, (uint32_t)r3);
-      S(0x7C, r7 * r4);
-      S(0x80, r7 * r5);
+      r4 *= r7;
+      r5 *= r7;
+      if (g->hz != 10)  /* finer: a step's change is less than the original's rounding */
+      {
+        sl = F(0x74);
+        r4 = (int32_t)((int64_t)sl * cos_at(g, (uint32_t)r2) * r7 >> 21);
+        r5 = (int32_t)((int64_t)sl * sin_at(g, (uint32_t)r2) * r7 >> 21);
+        r6 = (int32_t)((int64_t)sl * sin_at(g, (uint32_t)r3) >> 9);
+      }
+      S(0x7C, r4);
+      S(0x80, r5);
       S(0x84, r6);
       goto L5C140;
     }
     if (rd32(g, G_LOOP) < 0)   /* &5C0AC: airborne tumble */
     {
-      r2 = rd32(g, G_MODE) == 3 ? 0x2800 : 0xA000;
+      r2 = rate_step(g, rd32(g, G_MODE) == 3 ? 0x2800 : 0xA000);
       r1 = F(0x5C);
       if (r1 > 0x168000)
         r2 = -r2;
@@ -805,18 +883,18 @@ static void move(struct sr *g, uint32_t car)
         S(0xD4, 0);
       }
       S(0xDC, r2);
-      S(0x60, wrap(F(0x60) + F(0xD4)));
-      S(0x58, wrap(F(0x58) + F(0xDC)));
+      S(0x60, wrap(F(0x60) + rate_step(g, F(0xD4))));
+      S(0x58, wrap(F(0x58) + rate_step(g, F(0xDC))));
     }
 L5C140:
     if (F(0x34) == 9 || rd32(g, G_LOOP) >= 0)
       goto L5C36C;
     S(0x90, 0);
     lr = F(0x114);
-    lr -= asr(lr, 2);
+    lr -= rate_decay(g, lr, 2);
     S(0x114, lr);
     r7 = F(0xE8);
-    S(0xE8, r7 - asr(r7, 2));
+    S(0xE8, r7 - rate_decay(g, r7, 2));
     if (F(0x88) > 0)
       goto L5C36C;
     /* Grip: blend the velocity towards the last frame's when sliding. */
@@ -828,6 +906,8 @@ L5C140:
     r7 = iabs(r3 - r5);
     if (r7 > r6)
       r6 = r7;
+    if (g->hz != 10)
+      r6 = grip_change(g, car, r2, r3, r4, r5);
     r8 = asr(0x20000 - iabs(F(0x98)), 8);
     sl = F(0xA4);
     r7 = asr(r8 * sl, 9) + shl(sl, 2);
@@ -856,15 +936,16 @@ L5C140:
     r6 = r8 + asr(r6, 5);
     if (r6 > 0x20000)
       r6 = 0x20000;
-    r8 = 0x20000 - r6;
     wr32(g, A_5CF48, r6);
     sl = r6 - 0x15400;
     if (sl < 0)
       sl = 0;
+    ip = rate_blend(g, r6, 0x20000); /* last frame's share, kept a step */
+    r8 = asr(0x20000 - ip, 9);
+    ip = asr(ip, 9);
     r6 = asr(r6, 9);
-    r8 = asr(r8, 9);
-    r4 = asr(r8 * r2 + r6 * r4, 8);
-    r5 = asr(r8 * r3 + r6 * r5, 8);
+    r4 = asr(r8 * r2 + ip * r4, 8);
+    r5 = asr(r8 * r3 + ip * r5, 8);
     S(0x7C, r4);
     S(0x80, r5);
     r7 = shl(r6, 4) - 0xA00;
@@ -883,7 +964,7 @@ L5C140:
     if (fp < -0x200000)
       fp = -0x200001;
     wr32(g, A_5CF4C, fp);
-    S(0xE8, F(0xE8) + fp);
+    S(0xE8, F(0xE8) + rate_step(g, fp));
     if (F(0x5C) == 0)
     {
       r1 = car_angle(g, asr(r5, 4), asr(r4, 4), 0x5C2F4);
@@ -899,8 +980,8 @@ L5C140:
         r2 = -r2;
       }
       r4 = F(0x74);
-      r4 -= asr(r3 * asr(r4 - r2, 4), 10);
-      r4 -= asr(r4, 6);
+      r4 -= rate_step(g, asr(r3 * asr(r4 - r2, 4), 10));
+      r4 -= rate_decay(g, r4, 6);
       S(0x74, r4);
     }
 L5C36C:
@@ -912,22 +993,22 @@ L5C36C:
     r7 = r5 - asr(r5, 2);
     if (rd32(g, G_LOOP) < 0)
     {
-      r1 -= r7;
-      r2 += r6;
-      r4 -= asr(r4, 8);
-      r5 -= asr(r5, 8);
+      r1 -= rate_step(g, r7);
+      r2 += rate_step(g, r6);
+      r4 -= rate_decay(g, r4, 8);
+      r5 -= rate_decay(g, r5, 8);
     }
     else
     {
-      r1 -= asr(r7, 3);
-      r2 += asr(r6, 3);
-      r4 -= asr(r4, 11);
-      r5 -= asr(r5, 11);
+      r1 -= rate_step(g, asr(r7, 3));
+      r2 += rate_step(g, asr(r6, 3));
+      r4 -= rate_decay(g, r4, 11);
+      r5 -= rate_decay(g, r5, 11);
     }
     if (F(0x88) >= 1 && in_water(F(0xA0)))
     {
-      r4 -= asr(r4, 7);
-      r5 -= asr(r5, 7);
+      r4 -= rate_decay(g, r4, 7);
+      r5 -= rate_decay(g, r5, 7);
     }
     S(0x7C, r4);
     S(0x80, r5);
@@ -941,7 +1022,7 @@ L5C36C:
     t = rd32(g, P_CENTRE);
     S(0xA0, t);
     r6 = F(0x84);
-    r3 = F(0x6C) + (r6 - asr(r6, 2));
+    r3 = F(0x6C) + rate_step(g, r6 - asr(r6, 2));
     r7 = shl(-rd32(g, P_CENTRE + 4), 10);
     if (t != -8)
     {
@@ -952,6 +1033,7 @@ L5C36C:
       lr = rd32(g, G_MODE) == 3 ? 0x4000 : 0x10000;
       if (F(0x88) >= 1 && in_water(F(0xA0)))
         lr += asr(lr, 1);
+      lr = rate_step(g, lr);  /* gravity */
       if (r3 >= r8)
       {
         S(0xF4, r7 - r3);
@@ -979,7 +1061,7 @@ L5C36C:
       if (r3 <= r8)
         r3 = r7;
       else
-        r6 += 0x10000;
+        r6 += rate_step(g, 0x10000);
       S(0x6C, r3);
       S(0x84, r6);
       if (r3 == r7)
@@ -1001,7 +1083,7 @@ L5C7B0:
       r1 -= asr(r1, 2);
       r3 = asr(r1 * 0x51, 10);
       r3 = cos_at(g, idx(F(0x58))) * r3;
-      S(0x64, F(0x64) + asr(r3, rd32(g, G_LOOP) < 0 ? 12 : 15));
+      S(0x64, F(0x64) + rate_step(g, asr(r3, rd32(g, G_LOOP) < 0 ? 12 : 15)));
     }
     r2 = rd32(g, G_LOOP) - 1;  /* &5C80C */
     if (r2 < 0)
@@ -1063,11 +1145,11 @@ static void collide(struct sr *g, uint32_t car)
   if (F(0x10C) == 0x2000000)
     S(0xFC, 0);
   sb = F(0xFC);
-  if (sb != 0)
+  if (sb != 0 && g->tick) /* the wreck counter counts 10 Hz frames */
     crash(g, car, sb);
   r4 = F(0xA0);   /* &5C868 */
   lr = (r4 == -30 || r4 == -1 || r4 == -15) ? 0x40000 : 0x100000;
-  lr += shl(iabs(F(0x74)), 3);
+  lr += shl(rate_step(g, iabs(F(0x74))), 3);  /* a step's travel */
   if (F(0xC0) == 0 || F(0xA0) == -50)
     lr = 0x200000;
   if (lr > 0x200000)
@@ -1090,8 +1172,8 @@ static void collide(struct sr *g, uint32_t car)
       goto L5CA1C;
     if (d < -0x780)
     {
-      S(0x64, F(0x64) - F(0x80));
-      S(0x68, F(0x68) + F(0x80));
+      S(0x64, F(0x64) - rate_step(g, F(0x80)));
+      S(0x68, F(0x68) + rate_step(g, F(0x80)));
       goto L5CB34;
     }
   }
@@ -1149,14 +1231,14 @@ L5CB34:
   r1 = rd32(g, G_MODE) == 0 ? 6 : 5;
   for (i = 0; i < 3; i++)
     if (rd32(g, P_LEFT + (uint32_t)i * 8) == 1)
-      r5 -= asr(r5, r1);
+      r5 -= rate_decay(g, r5, r1);
   r2 = sin_at(g, idx(F(0x5C)));
-  r5 += rd32(g, G_MODE) == 3 ? asr(r2, 2) : r2;
+  r5 += rate_step(g, rd32(g, G_MODE) == 3 ? asr(r2, 2) : r2);
   S(0x74, r5);
   if (rd32(g, P_CENTRE) == -1)
   {
     r2 = asr(sin_at(g, idx(F(0x60))) * F(0x74), 12);
-    S(0x58, F(0x58) - asr(0x2AF * r2, 10));
+    S(0x58, F(0x58) - rate_step(g, asr(0x2AF * r2, 10)));
   }
   if (F(0x88) != 0) /* &5CBFC: take-off from a ramp */
     return;
@@ -1272,6 +1354,7 @@ static void draw(struct sr *g, uint32_t car)
 void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
 {
   uint32_t p;
+  int32_t *k;
 
   wr32(g, G_MODE, rd32(g, A_5ACC4));
   if (rd32(g, C_COLLIDED) == 0)
@@ -1300,6 +1383,13 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
     move(g, car);
     collide(g, car);
   }
+  k = grip_of(g, car);
+  if (k != NULL)    /* the history is good for the next step if the grip test ran */
+  {
+    k[2] = F(0x7C);
+    k[3] = F(0x80);
+    k[4] = k[4] == 2;
+  }
   draw(g, car);
 }
 
@@ -1323,9 +1413,14 @@ static void particles(struct sr *g)
   int32_t  a1;
   int32_t  a2;
 
+  /* The sparks move, age and tumble on 10 Hz ticks; between them they are
+   * drawn where they are, tumbling with the random numbers they would draw.
+   */
   r2 = rd32(g, A_5AE20) - 1;
-  if (r2 >= 0)
+  if (r2 >= 0 && g->tick)
     wr32(g, A_5AE20, r2);
+  u6 = (uint32_t)rd32(g, A_5AE24);
+  u7 = (uint32_t)rd32(g, A_5AE28);
   ip = A_60098;
   for (fp = 0x7C; fp >= 0; fp--, ip += 0x1C)
   {
@@ -1349,27 +1444,31 @@ static void particles(struct sr *g)
       r2 = 8;
     else if (sb == 0x140)
       sb = 1;
-    r3 += r6;
-    r4 += r7;
-    r5 += r8;
-    r8 += 0xA;  /* gravity, bounce off the ground */
-    if (r5 > 0)
-      r8 = -r8;
     if (sb < 4)
       r2 = 5;
-    sb -= 1;
-    wr32(g, ip, r3);
-    wr32(g, ip + 4, r4);
-    wr32(g, ip + 8, r5);
-    wr32(g, ip + 20, r8);
-    wr32(g, ip + 24, sb);
-    u6 = (uint32_t)rd32(g, A_5AE24);
-    u7 = (uint32_t)rd32(g, A_5AE28);
+    if (g->tick)
+    {
+      r3 += r6;
+      r4 += r7;
+      r5 += r8;
+      r8 += 0xA;  /* gravity, bounce off the ground */
+      if (r5 > 0)
+        r8 = -r8;
+      sb -= 1;
+      wr32(g, ip, r3);
+      wr32(g, ip + 4, r4);
+      wr32(g, ip + 8, r5);
+      wr32(g, ip + 20, r8);
+      wr32(g, ip + 24, sb);
+    }
     u8 = u6 + ror(u7, u6);
     u6 = u7 ^ ror(u8, u6);
     u7 = u8 ^ ror(u6, u8);
-    wr32(g, A_5AE24, (int32_t)u6);
-    wr32(g, A_5AE28, (int32_t)u7);
+    if (g->tick)
+    {
+      wr32(g, A_5AE24, (int32_t)u6);
+      wr32(g, A_5AE28, (int32_t)u7);
+    }
     a0 = (int32_t)(u6 & 0xFFF);
     a1 = (int32_t)(u7 & 0xFFF);
     a0 = a0 + asr(a0, 2) + asr(a0, 3);
@@ -1379,6 +1478,8 @@ static void particles(struct sr *g)
       a2 += 0x1680;
     world_insert(g, a0 & ~3, a1 & ~3, a2 & ~3, r3, r4, r5, 0, 0, sb, r2, 0x5B114);
   }
+  if (!g->tick)
+    return;
   r2 = 1 - rd32(g, V_WARN); /* flash colour for the next frame */
   wr32(g, V_WARN, r2);
   wr32(g, V_DOT, r2 == 0 ? 0x99 : 0xFF);
