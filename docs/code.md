@@ -171,6 +171,30 @@ only `sr2000.h`.
 | front end season rules (`PROCN`, `PROCq`, `PROC_a`, `PROC\`a`, `PROCA`, `FN\``, `PROCSa`, `PROCGa`, `PROCwa`) | `game_setup`, `game_finish`, `game_buy`, `game_gear` | `ctest`                       |
 | SoundChannels SWIs (ROM) and the voice modules                                                                | `snd_attach`, `snd_control`, `snd_mix`               | every test (SWI log), `ctest` |
 
+### Race rate
+
+The original steps a race 10 times a second, and every per-frame quantity
+assumes it. The port steps it `g->hz` times a second, a multiple of 10 up to
+120, from the host's `hz` (`SR_HZ` in `sdl.c`). At 10 Hz every changed site
+takes its original expression, so the difftests hold. Elsewhere:
+
+- Velocities, speeds and their thresholds keep their 10 Hz units. What they
+  add each step goes through `rate_step` (× 10 / hz), a change over one step
+  back to 10 Hz units through `rate_frame`, timer counts through
+  `rate_frames`, and decays and blends through `rate_decay` and
+  `rate_blend` (`src/fixmath.c`).
+- `g->tick` is 1 on the steps that start a 10 Hz frame. Small integer
+  drains, sparks, lap and race clocks, track animations and the random draws
+  run only then, so times stay in tenths.
+- `R_FRAMES` (`&75058`) and a recording's length count steps.
+- Computer cars, and players whose recorded streams are 10 Hz, step at
+  10 Hz (`car_step10`): their original update on ticks, drawn moved on
+  between ticks. So they keep the lines their 10 Hz streams were recorded
+  on. The players' streams record every step; see `docs/formats.md` for the
+  rate byte `&7BCD2`.
+- `race_view` and `race_model` force 10 Hz: the menus call them on their own
+  clocks.
+
 ## Starting a race from the files
 
 The BASIC front end (`!RunImage`) loads each code file with `*CLoad` (the

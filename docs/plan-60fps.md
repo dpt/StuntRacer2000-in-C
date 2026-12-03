@@ -50,7 +50,7 @@ Small integer stat drains (`0xA4 -= 3`, `0xA8 -= 2/3/0x1E`, `0x8C += 3/4`) and p
    - Length &7BDF0 counts race steps in memory and steps at the players' rate in a file (`race_rec_length` on save). No trailer: the original reads the file unchanged, apart from ignoring &7BCD2.
    - Recording Length display through `rate_step`. `test_replay GAMEDIR 60` (in the `difftest` target) checks live race, replay, rewind and saved video match exactly at 60 Hz.
    - Grip blend: at N Hz its weights are exact (64-bit) rather than in 1/256s, which lost ~1/256 a step and left cars sliding.
-5. **Docs**: `docs/code.md` note on the rate scheme; `docs/formats.md` video trailer.
+5. **Docs and default**: done. `docs/code.md` Race rate section; `docs/formats.md` rate byte `&7BCD2` and length units. `SR_HZ` defaults to 60 in `sdl.c`.
 
 ## Risks
 

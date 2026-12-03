@@ -181,11 +181,18 @@ is noted in `[&7505C]`. A car's frame total is its race time plus 65 (the
 start). In the video files many streams carry steps left over from earlier
 recordings after the length of the video.
 
+The port races at N steps a second (`SR_HZ`). The computer cars' streams
+always count 10 Hz frames. The players' streams count steps at the rate in
+`&7BCD2`; a race at N Hz records them every step and sets the byte to N. On
+load, players' streams at another rate are rescaled to the race's rate, each
+step ending at its old time scaled and rounded.
+
 ### Header
 
 | Offset  | Address   | Size     | Content                                                                                                                       |
 | ------- | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | +`&000` | `&7BCCC`  | 6 bytes  | `dh%`: 0 not in the race, 1 follows its stream, 2 parked at a Killer spare place. Bytes +6 and +7 are 0.                      |
+| +`&006` | `&7BCD2`  | byte     | The port's: the players' streams' rate in steps a second, 0 for 10. 0 in every original file; the original ignores it.        |
 | +`&008` | `&7BCD4`  | word     | Type (`!pd%`): 0 practice, 1 qualifying, 2 race, 7 Killer. FNK names it from `&715D8` + 16 × type. 0 in every `RecNN`.        |
 | +`&00C` | `&7BCD8`  | 6 words  | Qualifying lap times (`de%`), in frames.                                                                                      |
 | +`&024` | `&7BCF0`  | 6 words  | Race times (`ge%`), in frames. 35998 for a wrecked car, 35999 for no time.                                                    |
@@ -204,7 +211,7 @@ recordings after the length of the video.
 | +`&118` | `&7BDE4`  | word     | Player 2's slot (`!kd%`); 255 for none.                                                                                       |
 | +`&11C` | `&7BDE8`  | word     | Players (`!hd%`), 1 or 2.                                                                                                     |
 | +`&120` | `&7BDEC`  | word     | `!id%`: 1 puts player 1 at grid place 0, otherwise place 2.                                                                   |
-| +`&124` | `&7BDF0`  | word     | Length in frames (`!sd%`): player 1's frame total. The details panel shows it in tenths of a second (36000 = an hour).       |
+| +`&124` | `&7BDF0`  | word     | Length in frames (`!sd%`): player 1's frame total. The details panel shows it in tenths of a second (36000 = an hour). In the port's files it counts steps at the rate in `&7BCD2`. |
 | +`&128` | `&7BDF4`  | 16 bytes | Player 1's name (`$qd%`), `&0D` terminated. Bytes after the `&0D` are left over from earlier names.                          |
 | +`&138` | `&7BE04`  | 16 bytes | Player 2's name (`$rd%`), as player 1's. Set even when there is one player.                                                   |
 | +`&148` | `&7BE14`  | word     | Sabotage count (`!Gk%`), to `[&5ACD0]`.                                                                                       |
