@@ -24,6 +24,8 @@ struct sr
   uint8_t      sink;                   /* screen writes outside the banks */
   uint8_t      key_state[256];         /* keys down, by internal key number */
   int32_t      race_input[2];          /* the players' control bits */
+  int32_t      hz;                     /* race steps a second (fixmath.h's rate_*), 10 as the original */
+  int32_t      tick;                   /* 1 on a race step that starts a 10 Hz frame */
   uint8_t      names[17 * 6 * 16];     /* the computer drivers' names */
   char         name[16];               /* game_ai_name's and name_at's result */
   uint8_t      text[256][8];           /* Code.SRText's characters (load_text) */

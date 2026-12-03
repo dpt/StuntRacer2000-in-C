@@ -12,6 +12,8 @@ struct sr *sr_new(void)
     return NULL;
   g->snd.voices_on = SND_CHANNELS;
   g->snd.master = 4096;
+  g->hz = 10;
+  g->tick = 1;
   return g;
 }
 

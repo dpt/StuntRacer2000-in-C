@@ -3,8 +3,9 @@
 /* !RunImage, the original's BASIC shell, around the engine: the intro, the
  * front end's screens over the pictures, the entrant browser, the sessions,
  * the wipes and the attract modes. The front-end loop runs at 50 Hz; the race
- * loop runs at 10 Hz. It runs on a host's callbacks (sr2000.h) and knows
- * nothing of the platform.
+ * loop runs at the host's rate (the original's waits for 5 vsyncs: 10 Hz).
+ * It runs on a host's callbacks (sr2000.h) and knows nothing of the
+ * platform.
  */
 #include <math.h>
 #include <stdio.h>
@@ -37,7 +38,6 @@
 #define H SR_H
 
 #define MENU_FRAME_MS 20  /* front-end frames at 50 Hz */
-#define RACE_FRAME_MS 100 /* the race loop waits for 5 vsyncs at 50 Hz */
 #define BACKDROP_FRAME_MS 100 /* track-view camera zoom at 10 Hz */
 #define ZOOM_PITCH 3328 /* FNk (line 13230): qb% = 3, FNH's fast machine (else 2560) */
 #define SCREEN_BASE 0x5ACBCu
@@ -1672,6 +1672,7 @@ static int run(struct runimage *p)
   int                   zoom;       /* FNk's zoom, without the panel */
   int                   quit;
   uint32_t              next;
+  uint32_t              race_ms;  /* 1000 ms a second over the race steps: the remainder */
   struct sr_event       ev;
   int                   shot_at;
   int                   frame;
@@ -1745,6 +1746,7 @@ static int run(struct runimage *p)
   story_at = 0;
   quit = 0;
   next = ticks(p);
+  race_ms = 0;
   idle = next;
   shown = -1;
   shown_at = next;
@@ -2385,11 +2387,19 @@ static int run(struct runimage *p)
     if (frame++ == shot_at)
       quit = 1;
     if (racing)
-      next += RACE_FRAME_MS;
+    {
+      race_ms += 1000;
+      next += race_ms / (uint32_t)g->hz;
+      race_ms %= (uint32_t)g->hz;
+    }
     else if (p->backdrop.on && p->backdrop.step >= 0 && !f->fast && !p->backdrop.still)
+    {
       next += BACKDROP_FRAME_MS;
+    }
     else
+    {
       next += MENU_FRAME_MS;
+    }
     now = ticks(p);
     if ((int32_t)(next - now) > 0)
       delay(p, next - now);
@@ -2409,6 +2419,7 @@ int sr_run(struct sr *g, const struct sr_host *h)
     return 1;
   p->g = g;
   p->h = h;
+  g->hz = h->hz <= 10 ? 10 : h->hz >= 120 ? 120 : (h->hz + 5) / 10 * 10;
   ok = run(p);
   free(p);
   return ok;
