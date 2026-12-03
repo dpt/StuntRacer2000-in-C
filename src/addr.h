@@ -386,6 +386,7 @@
 #define A_753EC 0x753ECu
 #define A_75B0C 0x75B0Cu
 #define A_7BCCC 0x7BCCCu
+#define REC_HZ 0x7BCD2u  /* the players' streams' rate (dh%'s spare byte) */
 #define D_KIND 0x7BCD4u
 #define A_7BCD8 0x7BCD8u
 #define A_7BCF0 0x7BCF0u

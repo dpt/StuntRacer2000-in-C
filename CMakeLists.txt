@@ -106,6 +106,7 @@ if(UNIX)
     COMMAND ${PY} -I tools/difftest.py orig/SR2000-1998
             start tracks music fuzz browse map
     COMMAND $<TARGET_FILE:test_replay> orig/SR2000-1998
+    COMMAND $<TARGET_FILE:test_replay> orig/SR2000-1998 60
     DEPENDS srmodule test_replay
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     USES_TERMINAL

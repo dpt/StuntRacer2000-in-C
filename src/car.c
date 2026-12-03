@@ -786,11 +786,17 @@ L5C3EC:
  * keeps each car's last target, the velocity its step ended with and
  * whether the grip test ran in it; without them there is no history.
  */
+/* The car record's number, 0 to 6 (the seventh is the camera), or 7 or more for none. */
+static uint32_t record(uint32_t car)
+{
+  return (car - 0x6E0BCu) / 0x124;
+}
+
 static int32_t *grip_of(struct sr *g, uint32_t car)
 {
   uint32_t i;
 
-  i = (car - 0x6E0BCu) / 0x124;
+  i = record(car);
   return i < 7 ? g->grip[i] : NULL;
 }
 
@@ -941,11 +947,19 @@ L5C140:
     if (sl < 0)
       sl = 0;
     ip = rate_blend(g, r6, 0x20000); /* last frame's share, kept a step */
-    r8 = asr(0x20000 - ip, 9);
-    ip = asr(ip, 9);
+    if (g->hz != 10)  /* weights in 1/256s lose ~1/256 a blend: too much every step */
+    {
+      r4 = (int32_t)(((int64_t)(0x20000 - ip) * r2 + (int64_t)ip * r4) >> 17);
+      r5 = (int32_t)(((int64_t)(0x20000 - ip) * r3 + (int64_t)ip * r5) >> 17);
+    }
+    else
+    {
+      r8 = asr(0x20000 - ip, 9);
+      ip = asr(ip, 9);
+      r4 = asr(r8 * r2 + ip * r4, 8);
+      r5 = asr(r8 * r3 + ip * r5, 8);
+    }
     r6 = asr(r6, 9);
-    r4 = asr(r8 * r2 + ip * r4, 8);
-    r5 = asr(r8 * r3 + ip * r5, 8);
     S(0x7C, r4);
     S(0x80, r5);
     r7 = shl(r6, 4) - 0xA00;
@@ -1351,10 +1365,12 @@ static void draw(struct sr *g, uint32_t car)
                  0, 0, rd32(g, A_5ACA8), F(0x34), 0x5CE70);
 }
 
-void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
+/* &5BA60: add the car to this frame's list for car_collide, the first
+ * car of a frame starting the list afresh.
+ */
+static void listed(struct sr *g, uint32_t car)
 {
   uint32_t p;
-  int32_t *k;
 
   wr32(g, G_MODE, rd32(g, A_5ACC4));
   if (rd32(g, C_COLLIDED) == 0)
@@ -1366,7 +1382,16 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
   p = (uint32_t)rd32(g, 0x5C9C4);
   wr32(g, p, (int32_t)(car + 0x64));
   wr32(g, 0x5C9C4, (int32_t)(p + 4));
-  wr32(g, 0x5C9CC, rd32(g, NCARS) + 1);
+  wr32(g, NCARS, rd32(g, NCARS) + 1);
+}
+
+void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
+{
+  int32_t *k;
+
+  if (record(car) < 7)
+    g->ahead[record(car)].slow = 0;
+  listed(g, car);
   wr32(g, G_CAR, (int32_t)car);
   wr32(g, G_AI, ai);
   if (ai != 1)
@@ -1391,6 +1416,93 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
     k[4] = k[4] == 2;
   }
   draw(g, car);
+}
+
+/* The angles and position, +&58..+&6C, change on the car's ticks; between
+ * them it is drawn moved on, so that what is drawn, the camera, the engine
+ * sounds and bumps with the players' cars all see it move smoothly. On a
+ * tick it is put back where its last tick left it, unless something else
+ * (a bump, a reset) moved it since, which holds it there.
+ */
+void car_step10(struct sr *g,
+                uint32_t   car,
+                int32_t    ai,
+                int32_t    player,
+                int32_t    k)
+{
+  struct ahead *a;
+  int32_t hz;
+  int32_t d;
+  int32_t v;
+  int     i;
+
+  if (record(car) >= 7)
+  {
+    car_update(g, car, ai, player);
+    return;
+  }
+  a = &g->ahead[record(car)];
+  for (i = 0; i < 6; i++)
+    if (F(0x58 + 4 * i) != a->shown[i])
+      break;
+  if (i < 6 || !a->slow)
+  {
+    for (i = 0; i < 6; i++)
+    {
+      a->at[i] = F(0x58 + 4 * i);
+      a->move[i] = 0;
+    }
+  }
+  if (g->tick)
+  {
+    for (i = 0; i < 6; i++)
+      S(0x58 + 4 * i, a->at[i]);
+    hz = g->hz;
+    g->hz = 10;
+    car_update(g, car, ai, player);
+    g->hz = hz;
+    for (i = 0; i < 6; i++)
+    {
+      d = F(0x58 + 4 * i) - a->at[i];
+      if (i < 3 && d > 0x2D0000)
+        d -= 0x5A0000;
+      if (i < 3 && d < -0x2D0000)
+        d += 0x5A0000;
+      a->move[i] = d;
+      a->at[i] = F(0x58 + 4 * i);
+      a->shown[i] = a->at[i];
+    }
+    /* ponytail: a move this far is a reset to the track, not driving; a
+     * finer test would ask the reset code
+     */
+    if (iabs(a->move[3]) > 0x400000 || iabs(a->move[4]) > 0x400000)
+      for (i = 0; i < 6; i++)
+        a->move[i] = 0;
+  }
+  else
+  {
+    for (i = 0; i < 6; i++)
+    {
+      v = a->at[i] + (int32_t)((int64_t)a->move[i] * k / (g->hz / 10));
+      if (i < 3)
+        v = wrap(v);
+      S(0x58 + 4 * i, v);
+      a->shown[i] = v;
+    }
+    listed(g, car);
+    wr32(g, G_CAR, (int32_t)car);
+    draw(g, car);
+  }
+  a->slow = 1;
+}
+
+/* Is the car list entry (a car + &64) one of car_step10's? */
+static int slow(struct sr *g, uint32_t entry)
+{
+  uint32_t i;
+
+  i = record(entry - 0x64);
+  return i < 7 && g->ahead[i].slow;
 }
 
 /* &5AFFC: move the sparks and add each live one to the display list. */
@@ -1639,6 +1751,7 @@ void car_collide(struct sr *g)
   int32_t  r4;
   int32_t  r5;
   int32_t  r6;
+  int32_t  hz;
 
   list = (uint32_t)rd32(g, A_5C9C8);
   n = rd32(g, NCARS);
@@ -1656,7 +1769,17 @@ void car_collide(struct sr *g)
       if (iabs(rd32(g, b) - r4) > 0x100000 || iabs(rd32(g, b + 4) - r5) > 0x100000 ||
           iabs(rd32(g, b + 8) - r6) > 0x100000)
         continue;
-      bump_pair(g, a, b, r4, r5, r6);
+      if (!slow(g, a) || !slow(g, b))
+      {
+        bump_pair(g, a, b, r4, r5, r6);
+      }
+      else if (g->tick)   /* two 10 Hz cars bump as at 10 Hz, on their ticks */
+      {
+        hz = g->hz;
+        g->hz = 10;
+        bump_pair(g, a, b, r4, r5, r6);
+        g->hz = hz;
+      }
     }
   }
   particles(g);
