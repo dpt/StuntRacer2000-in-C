@@ -1650,17 +1650,19 @@ static void bump_pair(struct sr *g,
   r7 = shl(rd32(g, b), 3);
   r8 = shl(rd32(g, b + 4), 3);
   sb = shl(rd32(g, b + 8), 3);
-  /* Step both back along their velocities until they overlap (&5D400). */
+  /* Step both back along their velocities until they overlap (&5D400):
+   * a step's travel at a time, so a frame's at 10 Hz.
+   */
   for (ip = 8;;)
   {
     if (iabs(r7 - r4) <= lr && iabs(r8 - r5) <= lr && iabs(sb - r6) <= lr)
       break;
-    r4 -= rd32(g, a + 0x1C);
-    r5 += rd32(g, a + 0x18);
-    r6 += rd32(g, a + 0x20);
-    r7 -= rd32(g, b + 0x1C);
-    r8 += rd32(g, b + 0x18);
-    sb += rd32(g, b + 0x20);
+    r4 -= rate_step(g, rd32(g, a + 0x1C));
+    r5 += rate_step(g, rd32(g, a + 0x18));
+    r6 += rate_step(g, rd32(g, a + 0x20));
+    r7 -= rate_step(g, rd32(g, b + 0x1C));
+    r8 += rate_step(g, rd32(g, b + 0x18));
+    sb += rate_step(g, rd32(g, b + 0x20));
     if (--ip < 0)
       return;
   }
@@ -1673,7 +1675,7 @@ static void bump_pair(struct sr *g,
     far = 1;
   for (ip = 0x20;;)
   {
-    d = far ? 1 : -1;
+    d = far ? 1 : -1;    /* a quarter frame's travel, at any rate: a distance to part by */
     r4 += d * asr(rd32(g, a + 0x1C), 2);
     r5 -= d * asr(rd32(g, a + 0x18), 2);
     r6 -= d * asr(rd32(g, a + 0x20), 2);
