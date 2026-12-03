@@ -394,7 +394,10 @@ void view_draw(struct sr *g,
   }
   else
   {
-    bank = 1 - rd32(g, V_BANK);
+    /* The HUD blinks what it draws on bank 0 alone: at N Hz the banks
+     * swap on 10 Hz ticks so it blinks at the original's rate.
+     */
+    bank = g->tick ? 1 - rd32(g, V_BANK) : rd32(g, V_BANK);
     wr32(g, V_BANK, bank);
     wr32(g, V_SCREEN, rd32(g, V_BASE) + bank * 0xA000);
   }
