@@ -1228,6 +1228,8 @@ static void race_setup(struct sr *g, int32_t full)
   size_t i;
 
   car_reset(g, full, 0xFF);
+  memset(g->grip, 0, sizeof g->grip);  /* car.c's N Hz history starts afresh */
+  memset(g->ahead, 0, sizeof g->ahead);
   wr32(g, R_P1_STREAM, rd32(g, R_P1));
   wr32(g, R_P2_STREAM, rd32(g, R_P2));
   wr32(g, 0x75B0C, 0);
