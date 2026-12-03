@@ -816,7 +816,7 @@ static void killer(struct sr *g)
     t = rd32(g, timer);
     if (t == 0xFF)
       continue;
-    t--;
+    t -= t == 0x100 ? 2 : 1;  /* past 0xFF, the off value at N Hz */
     wr32(g, timer, t < 0 ? 0xFF : t);
     if (t >= 0)
       continue;
@@ -1020,7 +1020,10 @@ int race_loop(struct sr *g)
   }
   else if (c != 0xFF)
   {
-    wr32(g, 0x701AC, c - 1);
+    /* at N Hz the count can start past 0xFF, the off value: skip it.
+     * ponytail: a step short, unseen.
+     */
+    wr32(g, 0x701AC, c == 0x100 ? 0xFE : c - 1);
   }
   /* &709C4: leaving the race. The cars' settings go with the recording
    * (&7BD14-&7BDD0, for a saved video); a race, not a replay, notes its
