@@ -39,7 +39,7 @@
 #define H SR_H
 
 #define MENU_FRAME_MS 20  /* front-end frames at 50 Hz */
-#define BACKDROP_FRAME_MS 100 /* track-view camera zoom at 10 Hz */
+#define ZOOM_MS 1600  /* FNk(TRUE)'s zoom, 16 steps of 100 ms as at 10 Hz */
 #define ZOOM_PITCH 3328 /* FNk (line 13230): qb% = 3, FNH's fast machine (else 2560) */
 #define SCREEN_BASE 0x5ACBCu
 #define BANK 0x5AD78u
@@ -90,13 +90,15 @@ struct browse
 /* FNk(TRUE) (lines 13170-13260): the view behind a screen such as Track
  * information. Car 0 is the camera, turned to 180 * 16 on the grid, and it
  * zooms in over 17 frames, its distance (w%!240) from 3 + 16 * 16 to 3 and
- * its height (w%!60) from 200 + 16 * 16 to 200.
+ * its height (w%!60) from 200 + 16 * 16 to 200. The port moves it each
+ * frame by the time gone, at the pace of the original's 10 Hz.
  */
 struct backdrop
 {
-  int on;
-  int step;   /* on%: 16 down to 0, then -1 */
-  int still;  /* FNk(FALSE): one frame, no zoom or its sounds */
+  int      on;
+  int      step;   /* on%: 16 down to 0, then -1 */
+  int      still;  /* FNk(FALSE): one frame, no zoom or its sounds */
+  uint32_t at;     /* the time of the zoom's first frame, or 0 */
 };
 
 /* The shell's state, apart from the game's. */
@@ -1322,6 +1324,7 @@ static void backdrop_begin(struct runimage *p)
   wr32(g, grid_car(g, 0) + 0x38, 180 * 16);
   p->backdrop.step = p->f.fast ? 0 : 16; /* ma% = 1: nn% = 0, one frame */
   p->backdrop.still = 0;
+  p->backdrop.at = 0;
   p->backdrop.on = 1;
 }
 
@@ -1348,12 +1351,24 @@ static void suspend(struct runimage *p, int renamed)
 static void backdrop_frame(struct runimage *p)
 {
   struct sr *g;
+  int32_t    pos;
   uint32_t   cam;
 
   g = p->g;
+  /* on% * 16 from 256 down to 0 by the time gone, not a step a frame */
+  pos = p->backdrop.step << 4;
+  if (p->backdrop.step > 0)
+  {
+    if (p->backdrop.at == 0)
+      p->backdrop.at = ticks(p) | 1;
+    pos = 256 - (int32_t)((ticks(p) - p->backdrop.at) * 256 / ZOOM_MS);
+    if (pos < 0)
+      pos = 0;
+    p->backdrop.step = (pos + 15) >> 4;
+  }
   cam = grid_car(g, 0);
-  wr32(g, cam + 0xF0, 3 + p->backdrop.step * 16);
-  wr32(g, cam + 0x3C, 200 + (p->backdrop.step << 4));
+  wr32(g, cam + 0xF0, 3 + pos);
+  wr32(g, cam + 0x3C, 200 + pos);
   race_view(g, cam);
   if (p->backdrop.step-- == 0 && !p->f.fast && !p->backdrop.still)
     click(p, "Finished", -15, 5376);
@@ -2396,10 +2411,6 @@ static int run(struct runimage *p)
       race_ms += 1000;
       next += race_ms / (uint32_t)g->hz;
       race_ms %= (uint32_t)g->hz;
-    }
-    else if (p->backdrop.on && p->backdrop.step >= 0 && !f->fast && !p->backdrop.still)
-    {
-      next += BACKDROP_FRAME_MS;
     }
     else
     {
