@@ -2252,7 +2252,9 @@ static int run(struct runimage *p)
       if (attract && !attract_step(p))
         attract = racing = replaying = 0;
       unlock(p);
-      present(p, frame == shot_at, NULL, NULL);
+      /* a step behind (VSync slower than the race): race on, show later */
+      if ((int32_t)(ticks(p) - next) < 1000 / g->hz || frame == shot_at)
+        present(p, frame == shot_at, NULL, NULL);
       if (!k)
       {
         racing = 0;
@@ -2406,8 +2408,8 @@ static int run(struct runimage *p)
     now = ticks(p);
     if ((int32_t)(next - now) > 0)
       delay(p, next - now);
-    else
-      next = now;
+    else if (!racing || (int32_t)(now - next) > 250)
+      next = now;   /* racing, catch up unless far behind */
   }
   return 0;
 }
