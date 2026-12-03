@@ -396,6 +396,8 @@ void race_rescale(struct sr *g)
     s = rd32(g, 0x7BDE0 + i * 4);  /* the players' slots */
     if (s < 0 || s >= 6)
       continue;
+    if (i == 1 && (rd32(g, 0x7BDE8) != 2 || s == rd32(g, 0x7BDE0)))
+      continue;  /* no player 2, or player 1's stream, rescaled already */
     kept = restream(g, 0x75CCCu + (uint32_t)s * 0x1000, from, to);
     if (kept >= 0 && kept < rd32(g, 0x7BDF0))
       wr32(g, 0x7BDF0, (int32_t)kept);  /* end with the inputs it kept */
