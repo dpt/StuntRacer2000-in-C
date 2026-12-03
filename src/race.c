@@ -380,6 +380,8 @@ static void restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
     t += in[i + 1];
     d = (t * to + from / 2) / from - done;
     done += d;
+    if (d == 0)
+      continue;  /* rounded to no time: race_inputs would hold it a step */
     do
     {
       if (o + 2 > 0xFFC)
