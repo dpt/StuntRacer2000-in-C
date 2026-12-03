@@ -1173,10 +1173,10 @@ static void shimmer(uint8_t *menu, int n)
 static int attract_step(struct runimage *p)
 {
   struct sr *g;
-  uint32_t car;
   int32_t  n;
-  int32_t  v;
   int32_t  slot;
+  uint32_t car;
+  int32_t  v;
 
   g = p->g;
   n = rate_frames(g, 32);

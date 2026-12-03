@@ -1431,10 +1431,10 @@ void car_step10(struct sr *g,
                 int32_t    k)
 {
   struct ahead *a;
+  int     i;
   int32_t hz;
   int32_t d;
   int32_t v;
-  int     i;
 
   if (record(car) >= 7)
   {

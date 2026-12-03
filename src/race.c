@@ -421,9 +421,9 @@ static void race_inputs(struct sr *g, int32_t play)
   int32_t  now;
   int32_t  ip;
   uint32_t p;
+  int32_t  at;
   int32_t  bits;
   int32_t  wait;
-  int32_t  at;
 
   wr32(g, A_753EC, play);
   now = rd32(g, R_FRAMES);
