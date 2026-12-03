@@ -8,6 +8,8 @@
  * in the SDL preference directory; with them, a practice on that track of
  * series 1 and nothing else.
  * With SR_SHOT=n in the environment it writes frame n to shot.ppm and stops.
+ * SR_HZ=n steps a race n times a second (a multiple of 10 up to 120; the
+ * original's 10 by default).
  * The front end starts with the intro and Intro/Pic1; a key skips them.
  */
 #include <stdio.h>
@@ -497,6 +499,8 @@ int main(int argc, char **argv)
   h.league = argc == 4 ? atoi(argv[2]) : 0;
   h.track = argc == 4 ? atoi(argv[3]) : 0;
   h.shot_at = env != NULL ? atoi(env) : -1;
+  env = getenv("SR_HZ");
+  h.hz = env != NULL ? atoi(env) : 0;
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;

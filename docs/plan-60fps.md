@@ -18,32 +18,32 @@ Every helper below has an `hz == 10` path that is the original expression, uncha
 
 - `src/sr2000.h`: add `int hz;` to `struct sr_host` (0 means 10).
 - `src/sr.h` `struct sr`: add `int32_t hz;` (rate in effect for `car_update` etc.) and `int32_t tick;` (1 on steps that start a new 10 Hz tick, i.e. `step % (hz/10) == 0`).
-- `src/sdl.c`: read `SR_HZ` from the environment (like `SR_SHOT`, line 492), default 60, clamp/round to a multiple of 10 in 10..120.
-- `src/runimage.c`: `RACE_FRAME_MS` becomes `1000 / hz`; set `g->hz` when a race starts/resumes; force `g->hz = 10` around `backdrop_frame` and `browse_frame`, which call `car_update` on their own menu/10 Hz clocks (camera zoom and flight must not slow down).
+- `src/sdl.c`: read `SR_HZ` from the environment (like `SR_SHOT`, line 492), default 10 until the physics is rescaled (then 60), clamp/round to a multiple of 10 in 10..120.
+- `src/runimage.c`: race steps paced at `1000 / hz` ms (remainder carried); `sr_run` sets `g->hz` from the host; `race_view` (the only caller of `car_update` for `backdrop_frame` and `browse_frame`, on their own menu/10 Hz clocks) forces `g->hz = 10` (camera zoom and flight must not slow down).
 
 ## Helpers (`src/fixmath.h` / `fixmath.c`)
 
 All take `g` (or `hz`), all identity-to-original at 10 Hz:
-- `step_rate(g, x)` = `x * 10 / hz`: additive per-step changes in big fixed-point units (accelerations, gravity, angular rates, position integration `pos += step_rate(vel)`).
-- `per_frame(g, x)` = `x * hz / 10`: turn a difference measured over one step back into 10 Hz units (angular velocity from last heading, `|v - v_last|` grip check, `0x98` acceleration, Doppler).
-- `frames(g, n)` = `n * hz / 10`: timer initial values and thresholds counted in steps.
-- `decay(g, x, s)`: at 10 Hz `x >> s`; else `x * (1 - (1 - 2^-s)^(10/hz))`, factor precomputed per `s` in 16.16 when `hz` is set.
-- `blend_w(g, w, one)`: weight of last-step value in `(a*(one-w) + b*w)/one` blends: `one * (w/one)^(10/hz)` (double `pow`, fine at this call rate).
+- `rate_step(g, x)` = `x * 10 / hz`: additive per-step changes in big fixed-point units (accelerations, gravity, angular rates, position integration `pos += rate_step(vel)`).
+- `rate_frame(g, x)` = `x * hz / 10`: turn a difference measured over one step back into 10 Hz units (angular velocity from last heading, `|v - v_last|` grip check, `0x98` acceleration, Doppler).
+- `rate_frames(g, n)` = `n * hz / 10`: timer initial values and thresholds counted in steps.
+- `rate_decay(g, x, s)`: at 10 Hz `x >> s`; else `x * (1 - (1 - 2^-s)^(10/hz))`, factor from `pow` per call.
+- `rate_blend(g, w, one)`: weight of last-step value in `(a*(one-w) + b*w)/one` blends: `one * (w/one)^(10/hz)` (double `pow`, fine at this call rate).
 
-Velocity, speed, heading-rate state keep their 10 Hz units; only how much they change per step and how far they move the car per step scale. So every threshold on a velocity/speed value (damage `0x64000`, crash `0x96000`, clamps, gear bands, `0x3C00` sparks) stays as is. Thresholds on per-step distance (wall tolerance `|speed|<<3`, ground catch `0xB000`, bump step-back) go through `step_rate`.
+Velocity, speed, heading-rate state keep their 10 Hz units; only how much they change per step and how far they move the car per step scale. So every threshold on a velocity/speed value (damage `0x64000`, crash `0x96000`, clamps, gear bands, `0x3C00` sparks) stays as is. Thresholds on per-step distance (wall tolerance `|speed|<<3`, ground catch `0xB000`, bump step-back) go through `rate_step`.
 
 Small integer stat drains (`0xA4 -= 3`, `0xA8 -= 2/3/0x1E`, `0x8C += 3/4`) and particle spawning/random draws run only when `g->tick` (keeps exact totals and the random stream rate without fractional accumulators).
 
 ## Phases (build + `ctest` + `difftest` at 10 Hz after each; commit only on request)
 
 1. **Plumbing + loop rate**: host field, `g->hz`, `g->tick`, `SR_HZ`, `RACE_FRAME_MS`, helpers + a unit test of the helpers (`tests/test_game.c` or new `tests/test_rate.c`: `decay` over 6 steps at 60 ≈ one step at 10; identity at 10).
-2. **Car physics** (`src/car.c`, ~90 sites from the inventory): apply categories as above. Main groups: `controls` 520-656 (steer rate/decay/self-centre, engine/brake/boost thrust, speed blend+drag, yaw), `move` 787-1013 (tumble, spin decay, grip blend 836-878, speed-to-velocity 898-913, integration 920-953, gravity 961-1001), crash 1036-1049, `collide` 1079-1190, sparks 202-256/1335-1393, `bump_pair` 1441-1536, camera keys 349-400. Timers `0xAC` boost (63), `0xB0` bump lock (2), `0xFC` crash and its thresholds `0x14`/`0x1E`, `0x5AE20` (30), spark lives: via `frames()` or ticked on `g->tick`. Loop substep window (649-656) uses `step_rate` on speed. Keep the original ARM address comments; add a short note at each changed site.
+2. **Car physics** (`src/car.c`, ~90 sites from the inventory): apply categories as above. Main groups: `controls` 520-656 (steer rate/decay/self-centre, engine/brake/boost thrust, speed blend+drag, yaw), `move` 787-1013 (tumble, spin decay, grip blend 836-878, speed-to-velocity 898-913, integration 920-953, gravity 961-1001), crash 1036-1049, `collide` 1079-1190, sparks 202-256/1335-1393, `bump_pair` 1441-1536, camera keys 349-400. Timers `0xAC` boost (63), `0xB0` bump lock (2), `0xFC` crash and its thresholds `0x14`/`0x1E`, `0x5AE20` (30), spark lives: via `rate_frames()` or ticked on `g->tick`. Loop substep window (649-656) uses `rate_step` on speed. Keep the original ARM address comments; add a short note at each changed site.
 3. **Race timers and clocks** (`src/race.c`, `src/hud.c`, `src/world.c`, `src/runimage.c`):
    - `R_FRAMES` counts steps. Lap times `0x70418/0x7041C` and `time_tick` advance only on `g->tick`, so lap/best/race times, NO_TIME and driver files stay in tenths. Finish time `0x6FC38` stored as `R_FRAMES * 10 / hz`.
-   - HUD/race timers through `frames()`: `0x703F4` (0x96), `0x70404` (0x28/0x32), `0x703FC` (0x1E), end wait `0x701AC` (0x2D/0x41/0x3C and `t < 0x1E`), Killer `0x701B8` (0x32), countdown `0x70414` (10), radar refresh (8), replay step keys (3, 0x14), runimage `grid = 15`, attract camera `& 31` and end at 2000, attract only if length ≥ 300 (tenths: convert).
-   - `count()` distance: `step_rate(speed)`. `game_stats`/`penalty` use frames converted to tenths.
+   - HUD/race timers through `rate_frames()`: `0x703F4` (0x96), `0x70404` (0x28/0x32), `0x703FC` (0x1E), end wait `0x701AC` (0x2D/0x41/0x3C and `t < 0x1E`), Killer `0x701B8` (0x32), countdown `0x70414` (10), radar refresh (8), replay step keys (3, 0x14), runimage `grid = 15`, attract camera `& 31` and end at 2000, attract only if length ≥ 300 (tenths: convert).
+   - `count()` distance: `rate_step(speed)`. `game_stats`/`penalty` use frames converted to tenths.
    - `world_animate` phases (wave `[0x2B4A4]`, bridge `0x28`, ramp `0x100/0x400`): step on `g->tick` only (simplest; cosmetic stepping at 10 Hz). Upgrade to fractional phase later if it looks jerky.
-   - `view.c` Doppler `old - d` through `per_frame`. `model.c ball_tick` on `g->tick`.
+   - `view.c` Doppler `old - d` through `rate_frame`. `model.c ball_tick` on `g->tick`.
 4. **Recordings at N Hz** (`src/race.c`, `src/load.c`, `src/game.c`, `src/front.c`):
    - Recorder `device`/`record_step` unchanged (already step-based); playback in `race_inputs` unchanged.
    - New `rec_rescale(g, from_hz, to_hz)` in `race.c`: rewrite all 6 slot streams (and `0x7BDF0` length) scaling waits, splitting waits > 255, keeping the `&FF &FF` end; truncate with the end marker if a slot's 0xFFC bytes overflow.
@@ -56,7 +56,7 @@ Small integer stat drains (`0xA4 -= 3`, `0xA8 -= 2/3/0x1E`, `0x8C += 3/4`) and p
 ## Risks
 
 - Computer-car drift from their recorded lines. If cars crash/stall at 60 Hz, first suspect the grip blend and loop substep window; compare positions per tick at 10 vs 60 with a debug dump.
-- Integer precision in `step_rate` for small values (divide by 6 truncates): if a quantity visibly stalls, move it to `g->tick` or a remainder accumulator.
+- Integer precision in `rate_step` for small values (divide by 6 truncates): if a quantity visibly stalls, move it to `g->tick` or a remainder accumulator.
 
 ## Verification
 

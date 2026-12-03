@@ -46,12 +46,17 @@ static void world_restart(struct sr *g)
 /* pn% (&6EEC8): FNk's entrant browser, one frame from the camera car (the
  * seventh, Qf%!24): the six cars are placed without moving, then the camera,
  * then the scene with no dashboard. The bank flip and its wait (C% = 1,
- * &6EF90) are the platform's.
+ * &6EF90) are the platform's. It runs on the front end's clocks, not
+ * the race's, so the car code steps as at 10 Hz.
  */
 void race_view(struct sr *g, uint32_t cam)
 {
+  int32_t hz;
   int32_t slot;
 
+  hz = g->hz;
+  g->hz = 10;
+  g->tick = 1;
   wr32(g, cam + 0x18, 2);
   wr32(g, A_5ACA4, 1);
   world_restart(g);
@@ -63,6 +68,7 @@ void race_view(struct sr *g, uint32_t cam)
   wr32(g, A_5ACA8, 0);
   /* ponytail: r2-r5 are left over from the car code; with +&18 = 2 only the radar flag counts */
   view_draw(g, cam, 0, 0, 0, 0, 0);
+  g->hz = hz;
 }
 
 /* Car_code &5AD88 (Da%, vector 12): model `type` alone, turned by `angle`,
@@ -689,8 +695,10 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
     wr32(g, A_6F040, frames);
     race_keys(g);
     race_inputs(g, rd32(g, A_6F058));
+    g->tick = 0;
     if (rd32(g, A_6F058) == 1)
     {
+      g->tick = rd32(g, R_FRAMES) % (g->hz / 10) == 0;
       world_animate(g);
       for (s = 5; s >= 0; s--)
         wr32(g, car_at(g, s) + 0x54, rd32(g, R_BITS + (uint32_t)s * 4));
