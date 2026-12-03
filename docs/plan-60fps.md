@@ -8,7 +8,7 @@ Decisions taken with the user:
 - **Variable sim rate**: physics runs at N Hz, every rate rescaled (not render interpolation).
 - **Record at N Hz**: player input read every step; recorder streams store waits in N Hz steps, so instant replays are exact. Shipped `.Rec` streams (10 Hz) are converted on load; saved videos carry their rate.
 
-Accepted consequence: computer cars are open-loop replays of 10 Hz input streams. Through N Hz physics they will not follow their original lines exactly. Expect small drift; tune if it is bad (see Risks).
+Computer cars step at 10 Hz, drawn smoothly between ticks (phase 4), so they keep their original lines exactly.
 
 ## Ground rule: N = 10 stays bit-exact
 
@@ -44,18 +44,17 @@ Small integer stat drains (`0xA4 -= 3`, `0xA8 -= 2/3/0x1E`, `0x8C += 3/4`) and p
    - `count()` distance: `rate_step(speed)`. `game_stats`/`penalty` use frames converted to tenths.
    - `world_animate` phases (wave `[0x2B4A4]`, bridge `0x28`, ramp `0x100/0x400`): step on `g->tick` only (simplest; cosmetic stepping at 10 Hz). Upgrade to fractional phase later if it looks jerky.
    - `view.c` Doppler `old - d` through `rate_frame`. `model.c ball_tick` on `g->tick`.
-4. **Recordings at N Hz** (`src/race.c`, `src/load.c`, `src/game.c`, `src/front.c`):
-   - Recorder `device`/`record_step` unchanged (already step-based); playback in `race_inputs` unchanged.
-   - New `rec_rescale(g, from_hz, to_hz)` in `race.c`: rewrite all 6 slot streams (and `0x7BDF0` length) scaling waits, splitting waits > 255, keeping the `&FF &FF` end; truncate with the end marker if a slot's 0xFFC bytes overflow.
-   - Call it after loading a track's `RecNN` (`load.c:227`, from 10).
-   - Saved videos (`game.c` 378-450): append a small trailer (magic + hz) after the 24936-byte block on save; on load, no trailer means 10 Hz; rescale from file rate to N. Original game reads the fixed block and ignores the trailer (check `docs/formats.md` Rec/Recorder section and update it).
-   - Displays reading `0x7BDF0` / `R_FRAMES` (front.c 2907-2912 Recording Length, hud.c 271, race.c 702, runimage attract 1193-1198, 2168): compare in steps, display via `* 10 / hz`.
-   - `game_gear_test` (offline 10 Hz engine model for the gear graph): leave as is.
+4. **Recordings at N Hz** (`src/race.c`, `src/car.c`, `src/load.c`, `src/game.c`, `src/front.c`): done, with a change of design. Computer cars driven open loop through N Hz physics drifted ~4% and crashed at the first corner, so they step at 10 Hz instead:
+   - `car_step10`: a computer car (and a player whose stream is 10 Hz) runs its original 10 Hz `car_update`, bit-exact, on ticks; between ticks it is drawn moved on by `k / (hz/10)` of that tick's change (`struct ahead` in `sr.h`). A car moved by something else (bump, reset) is taken where it is; a jump of more than &400000 is a reset, not drawn moved on. Pairs of 10 Hz cars bump only on ticks, at 10 Hz.
+   - Computer streams stay 10 Hz, read on ticks. The players' streams record every step at the race's rate, held in the spare header byte &7BCD2 (0 = 10 Hz, as in every original file). So shipped `RecNN` and old videos need no conversion of their computer streams; `race_rescale` only rescales a loaded recording's player streams (from &7BCD2's rate to N) and its length.
+   - Length &7BDF0 counts race steps in memory and steps at the players' rate in a file (`race_rec_length` on save). No trailer: the original reads the file unchanged, apart from ignoring &7BCD2.
+   - Recording Length display through `rate_step`. `test_replay GAMEDIR 60` (in the `difftest` target) checks live race, replay, rewind and saved video match exactly at 60 Hz.
+   - Grip blend: at N Hz its weights are exact (64-bit) rather than in 1/256s, which lost ~1/256 a step and left cars sliding.
 5. **Docs**: `docs/code.md` note on the rate scheme; `docs/formats.md` video trailer.
 
 ## Risks
 
-- Computer-car drift from their recorded lines. If cars crash/stall at 60 Hz, first suspect the grip blend and loop substep window; compare positions per tick at 10 vs 60 with a debug dump.
+- A player car at N Hz bumps a 10 Hz computer car every step, but the computer car's own physics only answers on ticks; a bumped car may look a little stiff.
 - Integer precision in `rate_step` for small values (divide by 6 truncates): if a quantity visibly stalls, move it to `g->tick` or a remainder accumulator.
 
 ## Verification

@@ -44,6 +44,16 @@ enum
  */
 void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player);
 
+/* A computer car's step in an N Hz race: its 10 Hz update, exactly as at
+ * 10 Hz, on the step that starts a 10 Hz frame (g->tick); between, k steps
+ * after it, it is drawn moved on by k / (hz / 10) of that frame's change.
+ */
+void car_step10(struct sr *g,
+                uint32_t   car,
+                int32_t    ai,
+                int32_t    player,
+                int32_t    k);
+
 /* &5D35C (entry &5ACC0): once a frame after all cars have moved, push apart
  * cars that touch, then move the sparks.
  */

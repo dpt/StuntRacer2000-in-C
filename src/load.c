@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mem.h"
+#include "race.h"
 #include "unpack.h"
 
 #define TRAILER 0x5A84Cu  /* the last 336 bytes of the track file */
@@ -232,6 +233,7 @@ int load_race(struct sr  *g,
    */
   if (league != 9)
     renamed |= rd32(g, 0x7BD10) != series || rd32(g, 0x7BD0C) != league || rd32(g, 0x7BD08) != track;
+  race_rescale(g);  /* the computer cars' streams, 10 Hz, to the race's rate */
 
   /* FNi: the track's settings from its trailer */
   wr32(g, 0x249B0, rd32(g, TRAILER));   /* objects before the cars' */
