@@ -217,6 +217,8 @@ static int32_t clamp_pitch(int32_t v)
  * skids, bottoming out and scrapes. Cars are given by their position
  * (car + &64): +&88 revs, +&10 speed, +&2C skid, +&3C surface, +&98 wreck,
  * -&10 control bits (1 bottom out, 2 scrape).
+ * Each Sound_Control gates its voice on, restarting the sample, so at N Hz
+ * this runs on 10 Hz ticks only: any faster and the engine buzzes.
  */
 static void engine_sound(struct sr *g)
 {
@@ -303,7 +305,7 @@ static void engine_sound(struct sr *g)
     old = rd32(g, A_5B9DC);
     wr32(g, A_5B9DC, d);
   }
-  r0 = rate_frame(g, old - d);  /* the change over a 10 Hz frame */
+  r0 = old - d;  /* the change over a 10 Hz frame */
   sb = d;
   fpd = r0 + asr(r0, 1);
   ip = 0;
@@ -314,7 +316,7 @@ static void engine_sound(struct sr *g)
     d2 = asr(r2 - rd32(g, r8 + 4), 10);
     a = car_angle(g, d1, d2, 0x5B5BC);
     d = along(g, d1, d2, a & ~3);
-    ip = rate_frame(g, rd32(g, A_5B9DC) - d);
+    ip = rd32(g, A_5B9DC) - d;
     wr32(g, A_5B9DC, d);
     sl = d;
     ip = clamp_pitch(ip + asr(ip, 1));
@@ -417,7 +419,7 @@ void view_draw(struct sr *g,
     armlet_call(g, (uint32_t)rd32(g, V_DASH), split ? screen - 0x5000 : screen, (uint32_t)gear, 0);
     needles(g, car, split);
   }
-  if (rd32(g, A_5ACA4) != 1)
+  if (rd32(g, A_5ACA4) != 1 && g->tick)
     engine_sound(g);
   if (rd32(g, V_RADAR) == 1)
     radar(g, split);
