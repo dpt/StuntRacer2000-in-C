@@ -184,8 +184,11 @@ recordings after the length of the video.
 The port races at N steps a second (`SR_HZ`). The computer cars' streams
 always count 10 Hz frames. The players' streams count steps at the rate in
 `&7BCD2`; a race at N Hz records them every step and sets the byte to N. On
-load, players' streams at another rate are rescaled to the race's rate, each
-step ending at its old time scaled and rounded.
+load, players' streams at a rate above 10 Hz are rescaled to the race's rate,
+each step ending at its old time scaled and rounded. Streams at 10 Hz are left
+as they are: their cars step at 10 Hz, like the computer cars. The original
+ignores the byte, so it plays a video recorded above 10 Hz with the players'
+cars N/10 times too slow, and shows its length N/10 times too long.
 
 ### Header
 
