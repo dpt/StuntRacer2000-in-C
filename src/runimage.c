@@ -1352,6 +1352,7 @@ static void backdrop_frame(struct runimage *p)
 {
   struct sr *g;
   int32_t    pos;
+  int32_t    gone;
   uint32_t   cam;
 
   g = p->g;
@@ -1361,10 +1362,15 @@ static void backdrop_frame(struct runimage *p)
   {
     if (p->backdrop.at == 0)
       p->backdrop.at = ticks(p) | 1;
-    pos = 256 - (int32_t)((ticks(p) - p->backdrop.at) * 256 / ZOOM_MS);
+    gone = (int32_t)(ticks(p) - p->backdrop.at);
+    if (gone < 0)
+      gone = 0;   /* `at` is odd, so it can be a millisecond ahead */
+    /* w%!60 is a sine table offset (player_input), so a multiple of 4 */
+    pos = (256 - gone * 256 / ZOOM_MS) & ~3;
     if (pos < 0)
       pos = 0;
-    p->backdrop.step = (pos + 15) >> 4;
+    /* the step after the decrement below: above 0 until pos is 0 */
+    p->backdrop.step = pos > 0 ? ((pos + 15) >> 4) + 1 : 0;
   }
   cam = grid_car(g, 0);
   wr32(g, cam + 0xF0, 3 + pos);
