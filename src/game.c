@@ -512,7 +512,7 @@ static void stats(struct sr     *g,
   int32_t k;
   double y;
 
-  frames = rd32(g, R_FRAMES);
+  frames = rate_step(g, rd32(g, R_FRAMES));  /* in tenths */
   dist = rd32(g, R_DIST1 + (uint32_t)player * 4);
   d->time += frames;
   if (crashed)

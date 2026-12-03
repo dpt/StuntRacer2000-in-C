@@ -988,5 +988,6 @@ void model_scene(struct sr *g,
    */
   wr32(g, S_TIMER, 0);
   wr32(g, S_TIMER + 4, 0);
-  ball_tick(g);
+  if (g->tick)
+    ball_tick(g);
 }

@@ -25,7 +25,7 @@ static uint32_t car_at(struct sr *g, int32_t slot)
 static void count(struct sr *g, int32_t slot, uint32_t total)
 {
   if (rd32(g, R_FROZEN) != 1)
-    wr32(g, total, rd32(g, total) + rd32(g, car_at(g, slot) + 0x74));
+    wr32(g, total, rd32(g, total) + rate_step(g, rd32(g, car_at(g, slot) + 0x74)));
 }
 
 static void human(struct sr *g, int32_t slot, int32_t view)
@@ -83,6 +83,7 @@ void race_model(struct sr *g,
                 int32_t    angle,
                 int32_t    shift)
 {
+  g->tick = 1;  /* the front end's clock: its ball turns each frame */
   wr32(g, S_NOSKY, 1);
   world_restart(g);
   world_insert(g, angle & ~3, 0, 0, 0x100000, 0x100000, 0, 0, 0, 0, type, 0x5ADD0);
@@ -430,7 +431,7 @@ static void lap_done(struct sr *g, int32_t p, int32_t more)
   wr32(g, R_LAP_TIME + (uint32_t)p * 4, 0);
   wr8(g, A_70B48 + (uint32_t)p * 4 + 1, 0);
   time_clear(g, p + 1);
-  wr32(g, A_703F4 + (uint32_t)p * 4, 0x96);
+  wr32(g, A_703F4 + (uint32_t)p * 4, rate_frames(g, 0x96));
   if (more)
     position(g, p);
 }
@@ -466,7 +467,7 @@ static void line(struct sr *g, int32_t p)
   {
     wr32(g, A_70F6C, 1);
     wr8(g, A_70B68 + (uint32_t)p * 4 + 1, (uint8_t)(total - laps));
-    wr32(g, A_70404 + (uint32_t)p * 4, 0x28);
+    wr32(g, A_70404 + (uint32_t)p * 4, rate_frames(g, 0x28));
     lap_done(g, p, rd32(g, A_70F6C) == 1);
     return;
   }
@@ -482,7 +483,7 @@ static void line(struct sr *g, int32_t p)
       if (r4 != 0)
       {
         r4 = A_701AC;
-        wr32(g, A_701AC, 0x2D);
+        wr32(g, A_701AC, rate_frames(g, 0x2D));
       }
     }
     if (rd32(g, R_R4 + (uint32_t)p * 4) == 0)
@@ -492,15 +493,15 @@ static void line(struct sr *g, int32_t p)
       snd_attach(g, rd32(g, A_70D8C) + 2, "Finished");
       snd_control(g, rd32(g, A_70D8C) + 4, -15, rd32(g, A_70B44), -1);
       snd_control(g, rd32(g, A_70D8C) + 2, -15, rd32(g, A_70B44), -1);
-      wr32(g, A_6FC38 + (uint32_t)p * 4, rd32(g, R_FRAMES));
+      wr32(g, A_6FC38 + (uint32_t)p * 4, rate_step(g, rd32(g, R_FRAMES)));  /* in tenths */
       wr32(g, A_703E8, rd32(g, A_703E8) + 1);
       if (rd32(g, A_703E8) >= rd32(g, R_PLAYERS))
-        wr32(g, A_701AC, 0x41);
+        wr32(g, A_701AC, rate_frames(g, 0x41));
     }
   }
   wr8(g, A_70B68 + (uint32_t)p * 4, 0x11);
   wr8(g, A_70B68 + (uint32_t)p * 4 + 1, 0x11);
-  wr32(g, A_70404 + (uint32_t)p * 4, 0x32);
+  wr32(g, A_70404 + (uint32_t)p * 4, rate_frames(g, 0x32));
   lap_done(g, p, rd32(g, A_70F6C) == 1);
 }
 
@@ -554,7 +555,7 @@ hit:
   wr8(g, b, 0x14);
   wr8(g, b + 1, (uint8_t)(rd8(g, b + 1) + 1));
   wr32(g, A_70420 + (uint32_t)p * 4, rd8(g, b + 1));
-  wr32(g, A_703FC + (uint32_t)p * 4, 0x1E);
+  wr32(g, A_703FC + (uint32_t)p * 4, rate_frames(g, 0x1E));
   position(g, p);
 }
 
@@ -695,15 +696,18 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
     wr32(g, A_6F040, frames);
     race_keys(g);
     race_inputs(g, rd32(g, A_6F058));
-    g->tick = 0;
+    /* paused, the 10 Hz original still runs its per-frame counters */
+    g->tick = g->hz == 10;
     if (rd32(g, A_6F058) == 1)
     {
       g->tick = rd32(g, R_FRAMES) % (g->hz / 10) == 0;
-      world_animate(g);
+      if (g->tick)
+        world_animate(g);
       for (s = 5; s >= 0; s--)
         wr32(g, car_at(g, s) + 0x54, rd32(g, R_BITS + (uint32_t)s * 4));
       wr32(g, R_FRAMES, rd32(g, R_FRAMES) + 1);
-      if (rd32(g, R_STATE) < 6)    /* &6F5D8 */
+      /* &6F5D8: lap times count tenths */
+      if (rd32(g, R_STATE) < 6 && g->tick)
       {
         wr32(g, R_LAP_TIME, rd32(g, R_LAP_TIME) + 1);
         wr32(g, A_7041C, rd32(g, A_7041C) + 1);
@@ -717,13 +721,13 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
       b = rd32(g, R_PLAYERS) == 1 ? 0xFF : rd32(g, car_at(g, rd32(g, R_P2)) + 0xFC);
       if (a != 0 && b != 0 && rd32(g, A_6FCA4) != 1 && rd32(g, A_6FB18) != 1 &&
           rd32(g, A_701AC) == 0xFF)  /* &6F57C */
-        wr32(g, A_701AC, 0x3C);
+        wr32(g, A_701AC, rate_frames(g, 0x3C));
       if (rd32(g, A_6FCA4) == 1)   /* &6F5A8 */
       {
         if (a != 0 && rd32(g, A_701B8) == 0xFF)
-          wr32(g, A_701B8, 0x32);
+          wr32(g, A_701B8, rate_frames(g, 0x32));
         if (b != 0 && rd32(g, A_701BC) == 0xFF)
-          wr32(g, A_701BC, 0x32);
+          wr32(g, A_701BC, rate_frames(g, 0x32));
       }
       if (rd8(g, A_5A851) == 1)
       {
@@ -781,7 +785,7 @@ static void countdown(struct sr *g)
 
   if (rd32(g, A_70414) < 0)
   {
-    wr32(g, A_70414, 10);
+    wr32(g, A_70414, rate_frames(g, 10));
     ch = rd32(g, A_70D8C) + 4;
     snd_attach(g, ch, "Start");
     snd_control(g, ch, -15, rd32(g, A_6FCC4), -1);
@@ -846,7 +850,7 @@ int race_loop(struct sr *g)
     {
       t = rd32(g, car_at(g, s) + 0xFC);
       if (t != 0 && t < 0x1E)
-        c = 0x3C;
+        c = rate_frames(g, 0x3C);
     }
     wr32(g, A_701AC, c);
     if (c == 0)

@@ -22,12 +22,12 @@
 #define R_P2_STREAM 0x7506Cu
 #define R_DASH 0x6FC44u
 #define R_PLAYERS 0x701A4u  /* 1 or 2 human players */
-#define R_FRAMES 0x75058u  /* frames since the start */
+#define R_FRAMES 0x75058u  /* race steps since the start */
 #define R_BITS 0x75074u  /* control bits for each car this frame */
 #define R_LIVE 0x75040u  /* 0 while a replay plays */
 #define R_STATE 0x6FC8Cu
 #define R_LAPS 0x6FC30u  /* laps done, per player */
-#define R_LAP_TIME 0x70418u  /* frames in the current lap, per player */
+#define R_LAP_TIME 0x70418u  /* tenths in the current lap, per player */
 #define R_BEST 0x71094u  /* best lap in frames, per player */
 #define R_GATES 0x71084u  /* 8 bytes per player: &FF for each checkpoint passed */
 

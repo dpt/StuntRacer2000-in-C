@@ -24,6 +24,7 @@
 #include <strings.h>
 #endif
 
+#include "fixmath.h"
 #include "front.h"
 #include "game.h"
 #include "intro.h"
@@ -1167,22 +1168,24 @@ static void shimmer(uint8_t *menu, int n)
 
 /* PROCmb's loop, after each frame of the attract mode: the next camera
  * every 32 frames, the replay from the start again at its end. Returns 0
- * after 2000 frames.
+ * after 2000 frames. Both are 10 Hz frames, scaled to race steps.
  */
 static int attract_step(struct runimage *p)
 {
   struct sr *g;
   uint32_t car;
+  int32_t  n;
   int32_t  v;
   int32_t  slot;
 
   g = p->g;
+  n = rate_frames(g, 32);
   /* every 32 frames the next camera (0, 2 or 3) for player 1, or in
    * a two-player replay alternately for player 2
    */
-  if ((p->attract_frames & 31) == 31)
+  if (p->attract_frames % n == n - 1)
   {
-    slot = (p->attract_frames & 32) == 32 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
+    slot = (p->attract_frames / n & 1) == 1 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
     car = (uint32_t)rd32(g, R_CARS + (uint32_t)slot * 4);
     v = (rd32(g, car + 0x18) + 1) % 4;
     wr32(g, car + 0x18, v == 1 ? 2 : v);
@@ -1194,7 +1197,7 @@ static int attract_step(struct runimage *p)
     race_rewind(g);
     wr32(g, R_FROZEN, 0);
   }
-  return p->attract_frames <= 2000;
+  return p->attract_frames <= rate_frames(g, 2000);
 }
 
 /* The car sounds, then race_start. */
@@ -2165,7 +2168,7 @@ static int run(struct runimage *p)
         {
           scroll_at = idle;
         }
-        else if (fnm == 1 && f->recorded && rd32(g, D_FRAMES) >= 300)
+        else if (fnm == 1 && f->recorded && rd32(g, D_FRAMES) >= rate_frames(g, 300))
         {
           game_attract(g);
           p->attract_frames = 0;
@@ -2235,7 +2238,7 @@ static int run(struct runimage *p)
       }
       /* &6FE30: below state 10 the first frame stands 1.5 s on the grid */
       if (grid < 0)
-        grid = rd32(g, R_STATE) < 10 ? 15 : 0;
+        grid = rd32(g, R_STATE) < 10 ? rate_frames(g, 15) : 0;
       else
         grid--;
       present(p, frame == shot_at, NULL, NULL);
