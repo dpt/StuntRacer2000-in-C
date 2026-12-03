@@ -354,14 +354,15 @@ static int32_t rec_hz(struct sr *g)
  * Rescaled, each pair ends at its old end time scaled and rounded, so the
  * stream keeps its timing as a whole; counts past 255 split into more
  * pairs of the same bits. A stream that no longer fits its &FFC bytes is
- * cut short.
+ * cut short: returns the steps it still holds then, otherwise -1.
  */
-static void restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
+static int64_t restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
 {
   uint8_t  in[0x1000];
   uint32_t n;
   int64_t  t;
   int64_t  done;
+  int64_t  kept;
   uint32_t o;
   uint32_t i;
   int64_t  d;
@@ -374,6 +375,7 @@ static void restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
   }
   t = 0;
   done = 0;
+  kept = 0;
   o = 0;
   for (i = 0; i < n; i += 2)
   {
@@ -390,13 +392,16 @@ static void restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
       wr8(g, at + o, in[i]);
       wr8(g, at + o + 1, (uint8_t)w);
       o += 2;
+      kept += w;
       d -= w;
     }
     while (d > 0);
   }
+  kept = -1;
 full:
   wr8(g, at + o, 0xFF);
   wr8(g, at + o + 1, 0xFF);
+  return kept;
 }
 
 void race_rescale(struct sr *g)
@@ -405,6 +410,7 @@ void race_rescale(struct sr *g)
   int32_t  to;
   uint32_t i;
   int32_t  s;
+  int64_t  kept;
 
   from = rec_hz(g);
   to = g->hz;
@@ -414,8 +420,11 @@ void race_rescale(struct sr *g)
   for (i = 0; i < 2; i++)
   {
     s = rd32(g, 0x7BDE0 + i * 4);  /* the players' slots */
-    if (s >= 0 && s < 6)
-      restream(g, 0x75CCCu + (uint32_t)s * 0x1000, from, to);
+    if (s < 0 || s >= 6)
+      continue;
+    kept = restream(g, 0x75CCCu + (uint32_t)s * 0x1000, from, to);
+    if (kept >= 0 && kept < rd32(g, 0x7BDF0))
+      wr32(g, 0x7BDF0, (int32_t)kept);  /* end with the inputs it kept */
   }
   wr8(g, REC_HZ, (uint8_t)(to == 10 ? 0 : to));
 }
