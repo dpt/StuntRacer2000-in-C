@@ -138,36 +138,36 @@ controller mapping, `keys.txt`, the audio stream and `SR_SHOT`'s `shot.ppm`,
 its state in `struct platform`. Only `sdl.c` includes SDL, and it includes
 only `sr2000.h`.
 
-| Routine                                                                                                       | C                                                    | Test                              |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------- |
-| `&26350` divide                                                                                               | `arc_div`                                            | `div`                             |
-| `&5DE00` gear test (`ki%`)                                                                                    | `game_gear_test`                                     | `gears`                           |
-| `&6EEC8` entrant browser view (`pn%`)                                                                         | `race_view`                                          | `browse`                          |
-| `&5AD88` one model alone, no sky (`Da%`, PROCOa)                                                              | `race_model`                                         | `killer`                          |
-| `&25B74` View Track plan (`gl%`)                                                                              | `world_map`                                          | `map`                             |
-| `&23CB4` collision probe and its 130 surface handlers (`&23C94`–`&2B3E8`)                                     | `world_probe`                                        | `probe`, `tracks`                 |
-| `&244E4` display-list insert                                                                                  | `world_insert`                                       | `insert`                          |
-| `&5BA5C` car update                                                                                           | `car_update`                                         | `car`                             |
-| `&5D35C` collisions and sparks                                                                                | `car_collide`                                        | `car`                             |
-| `&C480` set window                                                                                            | `poly_window`                                        | —                                 |
-| `&C6B0` polygon and line fill                                                                                 | `poly_draw`                                          | `poly`                            |
-| `&C5EC` plot a byte                                                                                           | `poly_plot`                                          | `poly`                            |
-| `&C4C4` filled ellipse                                                                                        | `poly_ellipse`                                       | `model`                           |
-| `&25530` view matrix                                                                                          | `model_matrix`                                       | `model`                           |
-| `&26054` ground quad                                                                                          | `model_horizon`                                      | `model`                           |
-| `&24FD0` draw one model                                                                                       | `model_draw`                                         | `model`                           |
-| `&24A18` sky and scene                                                                                        | `model_scene`                                        | `scene`                           |
-| `&2313C` / `&23164` / `&25E3C` depth-sorted list                                                              | `model_sort_reset`, `sort_insert`, `sort_draw`       | `scene`                           |
-| `&61058`, `&68C44` dashboard sprites                                                                          | `armlet_call` (interpreted)                          | `dash`                            |
-| `&5B120` player view, with the engine and skid sounds                                                         | `view_draw`                                          | `view`                            |
-| `&6F77C` race frame, one player                                                                               | `race_frame`                                         | `frame`                           |
-| `&6F0EC` race control pass (no replay or timed mode)                                                          | `race_run`                                           | `run`                             |
-| `&2B4B0`, `&2B64C`, `&2B594` track animations                                                                 | `world_animate`                                      | `run`                             |
-| `&6FFC0` race loop pass (one player)                                                                          | `race_loop`                                          | `loop`, `finish`                  |
-| `&70204` overlay, `&73B78` big font, `&71880` small font                                                      | `hud_draw`                                           | `loop`                            |
-| `&5D830` nearest car each side                                                                                | `car_nearest`                                        | `loop`                            |
-| `&6FCD0` race start, `&710F8` setup, `&6EA40` grid, `&750DC` streams                                          | `race_start`                                         | `start`                           |
-| front end file loads and race settings                                                                        | `load_race`                                          | `start`                           |
+| Routine                                                                                                       | C                                                    | Test                          |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
+| `&26350` divide                                                                                               | `arc_div`                                            | `div`                         |
+| `&5DE00` gear test (`ki%`)                                                                                    | `game_gear_test`                                     | `gears`                       |
+| `&6EEC8` entrant browser view (`pn%`)                                                                         | `race_view`                                          | `browse`                      |
+| `&5AD88` one model alone, no sky (`Da%`, PROCOa)                                                              | `race_model`                                         | `killer`                      |
+| `&25B74` View Track plan (`gl%`)                                                                              | `world_map`                                          | `map`                         |
+| `&23CB4` collision probe and its 130 surface handlers (`&23C94`–`&2B3E8`)                                     | `world_probe`                                        | `probe`, `tracks`             |
+| `&244E4` display-list insert                                                                                  | `world_insert`                                       | `insert`                      |
+| `&5BA5C` car update                                                                                           | `car_update`                                         | `car`                         |
+| `&5D35C` collisions and sparks                                                                                | `car_collide`                                        | `car`                         |
+| `&C480` set window                                                                                            | `poly_window`                                        | —                             |
+| `&C6B0` polygon and line fill                                                                                 | `poly_draw`                                          | `poly`                        |
+| `&C5EC` plot a byte                                                                                           | `poly_plot`                                          | `poly`                        |
+| `&C4C4` filled ellipse                                                                                        | `poly_ellipse`                                       | `model`                       |
+| `&25530` view matrix                                                                                          | `model_matrix`                                       | `model`                       |
+| `&26054` ground quad                                                                                          | `model_horizon`                                      | `model`                       |
+| `&24FD0` draw one model                                                                                       | `model_draw`                                         | `model`                       |
+| `&24A18` sky and scene                                                                                        | `model_scene`                                        | `scene`                       |
+| `&2313C` / `&23164` / `&25E3C` depth-sorted list                                                              | `model_sort_reset`, `sort_insert`, `sort_draw`       | `scene`                       |
+| `&61058`, `&68C44` dashboard sprites                                                                          | `armlet_call` (interpreted)                          | `dash`                        |
+| `&5B120` player view, with the engine and skid sounds                                                         | `view_draw`                                          | `view`                        |
+| `&6F77C` race frame, one player                                                                               | `race_frame`                                         | `frame`                       |
+| `&6F0EC` race control pass (no replay or timed mode)                                                          | `race_run`                                           | `run`                         |
+| `&2B4B0`, `&2B64C`, `&2B594` track animations                                                                 | `world_animate`                                      | `run`                         |
+| `&6FFC0` race loop pass (one player)                                                                          | `race_loop`                                          | `loop`, `finish`              |
+| `&70204` overlay, `&73B78` big font, `&71880` small font                                                      | `hud_draw`                                           | `loop`                        |
+| `&5D830` nearest car each side                                                                                | `car_nearest`                                        | `loop`                        |
+| `&6FCD0` race start, `&710F8` setup, `&6EA40` grid, `&750DC` streams                                          | `race_start`                                         | `start`                       |
+| front end file loads and race settings                                                                        | `load_race`                                          | `start`                       |
 | front end season rules (`PROCN`, `PROCq`, `PROC_a`, `PROC\`a`, `PROCA`, `FN\``, `PROCSa`, `PROCGa`, `PROCwa`) | `game_setup`, `game_finish`, `game_buy`, `game_gear` | `ctest`                       |
 | SoundChannels SWIs (ROM) and the voice modules                                                                | `snd_attach`, `snd_control`, `snd_mix`               | every test (SWI log), `ctest` |
 
