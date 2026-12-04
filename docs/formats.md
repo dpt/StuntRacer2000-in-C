@@ -165,14 +165,14 @@ s·`&1000`. A stream is a list of (bits, frames) byte pairs, and `&FF &FF`
 follows the last one. A car holds the bits for the step's count of frames,
 then moves to the next step (`&753F0`). Bits `&FF` play back as 0.
 
-| Bit   | Meaning                                       |
-| ----- | --------------------------------------------- |
-| `&01` | Steer left                                    |
-| `&02` | Steer right                                   |
-| `&04` | Accelerate                                    |
-| `&08` | Brake                                         |
-| `&10` | Nitro                                         |
-| `&20` | Turbo boost                                   |
+| Bit   | Meaning                                          |
+| ----- | ------------------------------------------------ |
+| `&01` | Steer left                                       |
+| `&02` | Steer right                                      |
+| `&04` | Accelerate                                       |
+| `&08` | Brake                                            |
+| `&10` | Nitro                                            |
+| `&20` | Turbo boost                                      |
 | `&40` | Set by the recorder once the car's laps are done |
 
 The recorder (`&7557C`, `&75674`) starts a new step when the bits change or
@@ -183,33 +183,33 @@ recordings after the length of the video.
 
 ### Header
 
-| Offset  | Address   | Size     | Content                                                                                                                       |
-| ------- | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| +`&000` | `&7BCCC`  | 6 bytes  | `dh%`: 0 not in the race, 1 follows its stream, 2 parked at a Killer spare place. Bytes +6 and +7 are 0.                      |
-| +`&008` | `&7BCD4`  | word     | Type (`!pd%`): 0 practice, 1 qualifying, 2 race, 7 Killer. FNK names it from `&715D8` + 16 × type. 0 in every `RecNN`.        |
-| +`&00C` | `&7BCD8`  | 6 words  | Qualifying lap times (`de%`), in frames.                                                                                      |
-| +`&024` | `&7BCF0`  | 6 words  | Race times (`ge%`), in frames. 35998 for a wrecked car, 35999 for no time.                                                    |
-| +`&03C` | `&7BD08`  | word     | Track (`!gd%`).                                                                                                               |
-| +`&040` | `&7BD0C`  | word     | League (`!fd%`).                                                                                                              |
-| +`&044` | `&7BD10`  | word     | Series (`!ed%`). The front end checks these three against the file's name.                                                   |
-| +`&048` | `&7BD14`  | 6 words  | Grip, to `&6FB54` (16384 = 100%).                                                                                             |
-| +`&060` | `&7BD2C`  | 6 words  | Engine, to `&6FB6C` (65536 = 100%).                                                                                           |
-| +`&078` | `&7BD44`  | 6 words  | Nitro, to `&6FB9C` (5120 = full).                                                                                             |
-| +`&090` | `&7BD5C`  | 6 words  | Turbo boost, to `&6FB84` (64 = one boost).                                                                                    |
-| +`&0A8` | `&7BD74`  | 4 × 6 words | Gear change speeds for 2nd to 5th, to `&6FBB4`, `&6FBCC`, `&6FBE4` and `&6FBFC` (628.7 a unit).                            |
-| +`&108` | `&7BDD4`  | word     | To `[&6FC54]` at the race's setup. Meaning unknown; 0 in every file.                                                         |
-| +`&10C` | `&7BDD8`  | word     | 1 when player 2 leads: player 2 updates first and the players' grid places swap.                                              |
-| +`&110` | `&7BDDC`  | word     | The slot the view follows (`!ld%`); 6 for the split screen.                                                                   |
-| +`&114` | `&7BDE0`  | word     | Player 1's slot (`!jd%`).                                                                                                     |
-| +`&118` | `&7BDE4`  | word     | Player 2's slot (`!kd%`); 255 for none.                                                                                       |
-| +`&11C` | `&7BDE8`  | word     | Players (`!hd%`), 1 or 2.                                                                                                     |
-| +`&120` | `&7BDEC`  | word     | `!id%`: 1 puts player 1 at grid place 0, otherwise place 2.                                                                   |
-| +`&124` | `&7BDF0`  | word     | Length in frames (`!sd%`): player 1's frame total. The details panel shows it in tenths of a second (36000 = an hour).       |
-| +`&128` | `&7BDF4`  | 16 bytes | Player 1's name (`$qd%`), `&0D` terminated. Bytes after the `&0D` are left over from earlier names.                          |
-| +`&138` | `&7BE04`  | 16 bytes | Player 2's name (`$rd%`), as player 1's. Set even when there is one player.                                                   |
-| +`&148` | `&7BE14`  | word     | Sabotage count (`!Gk%`), to `[&5ACD0]`.                                                                                       |
-| +`&14C` | `&7BE18`  | word     | To `[&5ACD8]`: the sabotage's position. A car whose `+&EC` >> 6 plus this is `&384` is bumped.                                |
-| +`&150` | `&7BE1C`  | 6 words  | Race distances (`fe%`) in 1/100 mile. The penalty uses 95% of the least; Track information shows the mean.                    |
+| Offset  | Address  | Size        | Content                                                                                                                |
+| ------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| +`&000` | `&7BCCC` | 6 bytes     | `dh%`: 0 not in the race, 1 follows its stream, 2 parked at a Killer spare place. Bytes +6 and +7 are 0.               |
+| +`&008` | `&7BCD4` | word        | Type (`!pd%`): 0 practice, 1 qualifying, 2 race, 7 Killer. FNK names it from `&715D8` + 16 × type. 0 in every `RecNN`. |
+| +`&00C` | `&7BCD8` | 6 words     | Qualifying lap times (`de%`), in frames.                                                                               |
+| +`&024` | `&7BCF0` | 6 words     | Race times (`ge%`), in frames. 35998 for a wrecked car, 35999 for no time.                                             |
+| +`&03C` | `&7BD08` | word        | Track (`!gd%`).                                                                                                        |
+| +`&040` | `&7BD0C` | word        | League (`!fd%`).                                                                                                       |
+| +`&044` | `&7BD10` | word        | Series (`!ed%`). The front end checks these three against the file's name.                                             |
+| +`&048` | `&7BD14` | 6 words     | Grip, to `&6FB54` (16384 = 100%).                                                                                      |
+| +`&060` | `&7BD2C` | 6 words     | Engine, to `&6FB6C` (65536 = 100%).                                                                                    |
+| +`&078` | `&7BD44` | 6 words     | Nitro, to `&6FB9C` (5120 = full).                                                                                      |
+| +`&090` | `&7BD5C` | 6 words     | Turbo boost, to `&6FB84` (64 = one boost).                                                                             |
+| +`&0A8` | `&7BD74` | 4 × 6 words | Gear change speeds for 2nd to 5th, to `&6FBB4`, `&6FBCC`, `&6FBE4` and `&6FBFC` (628.7 a unit).                        |
+| +`&108` | `&7BDD4` | word        | To `[&6FC54]` at the race's setup. Meaning unknown; 0 in every file.                                                   |
+| +`&10C` | `&7BDD8` | word        | 1 when player 2 leads: player 2 updates first and the players' grid places swap.                                       |
+| +`&110` | `&7BDDC` | word        | The slot the view follows (`!ld%`); 6 for the split screen.                                                            |
+| +`&114` | `&7BDE0` | word        | Player 1's slot (`!jd%`).                                                                                              |
+| +`&118` | `&7BDE4` | word        | Player 2's slot (`!kd%`); 255 for none.                                                                                |
+| +`&11C` | `&7BDE8` | word        | Players (`!hd%`), 1 or 2.                                                                                              |
+| +`&120` | `&7BDEC` | word        | `!id%`: 1 puts player 1 at grid place 0, otherwise place 2.                                                            |
+| +`&124` | `&7BDF0` | word        | Length in frames (`!sd%`): player 1's frame total. The details panel shows it in tenths of a second (36000 = an hour). |
+| +`&128` | `&7BDF4` | 16 bytes    | Player 1's name (`$qd%`), `&0D` terminated. Bytes after the `&0D` are left over from earlier names.                    |
+| +`&138` | `&7BE04` | 16 bytes    | Player 2's name (`$rd%`), as player 1's. Set even when there is one player.                                            |
+| +`&148` | `&7BE14` | word        | Sabotage count (`!Gk%`), to `[&5ACD0]`.                                                                                |
+| +`&14C` | `&7BE18` | word        | To `[&5ACD8]`: the sabotage's position. A car whose `+&EC` >> 6 plus this is `&384` is bumped.                         |
+| +`&150` | `&7BE1C` | 6 words     | Race distances (`fe%`) in 1/100 mile. The penalty uses 95% of the least; Track information shows the mean.             |
 
 Leaving a race (`&709C4`) copies the car tables at `&6FB54`–`&6FC10` back to
 the header, and a live race stores its length. `game_load_video` refuses a
