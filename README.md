@@ -12,6 +12,15 @@ The port targets the 1998 release of the game (the one with `Tracks-S2`, `Driver
 
 `python3 -I tools/fetch.py` downloads the 1998 release from the Archimedes software archive at arcarc.nl and unpacks it into `orig/SR2000-1998`, with the file type suffixes the tools expect. It needs `curl` and either `unzip` or 7-Zip (`7z`) on `PATH`.
 
+The 1994 ADFS extractor needs [`riscos-conv`](https://pypi.org/project/riscos-conv/) installed in the same Python interpreter used to run `fetch.py`:
+
+```sh
+python3 -m pip install riscos-conv
+python3 -I tools/fetch.py --1994
+```
+
+This downloads the 1994 RPC-compatible 1600K ADFS image and unpacks the `!SR2000` application directly into `orig/SR2000-1994`. It also adds `Tracks-S2` from the disc's `Extras1` directory. The extractor subprocess intentionally does not use `-I`, so it can see packages installed for that interpreter.
+
 To check which release you have, run `cksum` on these files (the type suffix does not matter):
 
 ```sh
@@ -126,3 +135,7 @@ controller's buttons.
 ## Status
 
 The game is playable: practice, qualifying, races, the two series, Killer, two players, videos and the garage. `docs/code.md` marks each deliberate simplification with `ponytail:`.
+
+## Licence
+
+The engine code is released under the MIT licence; see `LICENSE`. The game's own data and assets are not included and remain the property of their owners.
