@@ -13,15 +13,6 @@
 #include "fixmath.h"
 #include "mem.h"
 
-#define P_SCREEN 0xC68Cu
-#define P_W 0xC690u
-#define P_H 0xC694u
-#define P_TOP 0xC698u
-#define P_BOTTOM 0xC69Cu
-#define P_PTS 0xC6A0u
-#define P_COLOUR 0xC6A4u
-#define EDGE_L 0xB824u
-#define EDGE_R 0xB828u
 #define ROW 0xA0
 
 static int32_t shl(int32_t v, int n)
@@ -91,7 +82,7 @@ static void poly_span(struct sr *g,
 
 void poly_window(struct sr *g, uint32_t screen, int32_t w, int32_t h)
 {
-  wr32(g, P_SCREEN, (int32_t)screen);
+  wrptr(g, P_SCREEN, screen);
   wr32(g, P_W, w);
   wr32(g, P_H, h);
 }
@@ -272,7 +263,7 @@ static void fill(struct sr *g)
   top = rd32(g, P_TOP);
   rows = rd32(g, P_BOTTOM) - top;
   a = EDGE_L + (uint32_t)top * 8;
-  row = (uint32_t)rd32(g, P_SCREEN) + (uint32_t)top * ROW;
+  row = rdptr(g, P_SCREEN) + (uint32_t)top * ROW;
   for (;;)
   {
     l = rd32(g, a);
@@ -308,7 +299,7 @@ static void fill_line(struct sr *g)
   top = rd32(g, P_TOP);
   rows = rd32(g, P_BOTTOM) - top - 1;
   a = EDGE_L + (uint32_t)top * 8;
-  row = (uint32_t)rd32(g, P_SCREEN) + (uint32_t)top * ROW;
+  row = rdptr(g, P_SCREEN) + (uint32_t)top * ROW;
   for (;;)
   {
     l = rd32(g, a);
@@ -384,7 +375,7 @@ void poly_draw(struct sr *g, uint32_t pts, int32_t colour, int32_t n)
     wr32(g, P_COLOUR, colour);
   else
     wr8(g, P_COLOUR, (uint8_t)colour);
-  wr32(g, P_PTS, (int32_t)pts);
+  wrptr(g, P_PTS, pts);
 
   if (n == 2)
   {
@@ -415,7 +406,7 @@ void poly_plot(struct sr *g, int32_t x, int32_t y, int32_t colour)
   y += asr(h, 1);
   if (x < 0 || y < 0 || x >= w || y >= h)
     return;
-  *screen_at(g, (uint32_t)rd32(g, P_SCREEN) + (uint32_t)y * ROW + (uint32_t)asr(x, 1)) = (uint8_t)colour;
+  *screen_at(g, rdptr(g, P_SCREEN) + (uint32_t)y * ROW + (uint32_t)asr(x, 1)) = (uint8_t)colour;
 }
 
 /* &C4C4: filled ellipse at x, y with half-height ry and half-width rx. Each
@@ -457,7 +448,7 @@ void poly_ellipse(struct sr *g,
   step = arc_div(0x40000, ry);
   for (i = 0; i <= ry; i++)
   {
-    dx = asr((int32_t)((uint32_t)rd32(g, 0xC048u + (uint32_t)asr((int32_t)((uint32_t)i * (uint32_t)step), 10) * 4) * (uint32_t)sx), 10);
+    dx = asr((int32_t)((uint32_t)rd32(g, A_0C048 + (uint32_t)asr((int32_t)((uint32_t)i * (uint32_t)step), 10) * 4) * (uint32_t)sx), 10);
     l = clamp(x - dx, w);
     r = clamp(x + dx, w);
     row = y + i;
