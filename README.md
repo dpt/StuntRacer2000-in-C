@@ -103,3 +103,7 @@ controller's buttons.
 ## Status
 
 The game is playable: practice, qualifying, races, the two series, Killer, two players, videos and the garage. `docs/code.md` marks each deliberate simplification with `ponytail:`.
+
+## Licence
+
+The engine code is released under the MIT licence; see `LICENSE`. The game's own data and assets are not included and remain the property of their owners.
