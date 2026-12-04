@@ -12,6 +12,7 @@
 #define SR_MEM_H
 
 #include <stdint.h>
+#include "addr.h"
 #include "sr.h"
 
 static inline int32_t rd32(struct sr *g, uint32_t a)
