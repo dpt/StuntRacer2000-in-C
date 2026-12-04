@@ -2,6 +2,7 @@
 
 #include "hud.h"
 #include "car.h"
+#include "fixmath.h"
 #include "mem.h"
 #include "race.h"
 
@@ -252,13 +253,13 @@ static void replay(struct sr *g, uint32_t scr, uint32_t base)
   else if (k == 0xC)
   {
     wr8(g, 0x6FC61, 0xF);
-    race_run(g, 3, 1, 1);
+    race_run(g, rate_frames(g, 3), 1, 1);
     caption = 1;
   }
   else if (k == 0xE)
   {
     wr8(g, 0x6FC61, 0x10);
-    race_run(g, 0x14, 1, 1);
+    race_run(g, rate_frames(g, 0x14), 1, 1);
     caption = 1;
   }
   if (caption)
@@ -292,7 +293,7 @@ void hud_draw(struct sr *g)
   if (rd32(g, 0x70BE8) != 0)
   {
     n = rd32(g, 0x70B70) - 1;
-    wr32(g, 0x70B70, n < 0 ? 7 : n);
+    wr32(g, 0x70B70, n < 0 ? rate_frames(g, 8) - 1 : n);
     if (n < 0)
     {
       car_nearest(g, car, &l, &r);

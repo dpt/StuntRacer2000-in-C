@@ -237,6 +237,8 @@ static int32_t clamp_pitch(int32_t v)
  * skids, bottoming out and scrapes. Cars are given by their position
  * (car + &64): +&88 revs, +&10 speed, +&2C skid, +&3C surface, +&98 wreck,
  * -&10 control bits (1 bottom out, 2 scrape).
+ * Each Sound_Control gates its voice on, restarting the sample, so at N Hz
+ * this runs on 10 Hz ticks only: any faster and the engine buzzes.
  */
 static void engine_sound(struct sr *g)
 {
@@ -323,7 +325,7 @@ static void engine_sound(struct sr *g)
     old = rd32(g, 0x5B9DC);
     wr32(g, 0x5B9DC, d);
   }
-  r0 = old - d;
+  r0 = old - d;  /* the change over a 10 Hz frame */
   sb = d;
   fpd = r0 + asr(r0, 1);
   ip = 0;
@@ -412,7 +414,10 @@ void view_draw(struct sr *g,
   }
   else
   {
-    bank = 1 - rd32(g, V_BANK);
+    /* The HUD blinks what it draws on bank 0 alone: at N Hz the banks
+     * swap on 10 Hz ticks so it blinks at the original's rate.
+     */
+    bank = g->tick ? 1 - rd32(g, V_BANK) : rd32(g, V_BANK);
     wr32(g, V_BANK, bank);
     wr32(g, V_SCREEN, rd32(g, V_BASE) + bank * 0xA000);
   }
@@ -437,7 +442,7 @@ void view_draw(struct sr *g,
     armlet_call(g, (uint32_t)rd32(g, V_DASH), split ? screen - 0x5000 : screen, (uint32_t)gear, 0);
     needles(g, car, split);
   }
-  if (rd32(g, 0x5ACA4) != 1)
+  if (rd32(g, 0x5ACA4) != 1 && g->tick)
     engine_sound(g);
   if (rd32(g, V_RADAR) == 1)
     radar(g, split);

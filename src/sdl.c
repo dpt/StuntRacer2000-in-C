@@ -8,6 +8,8 @@
  * in the SDL preference directory; with them, a practice on that track of
  * series 1 and nothing else.
  * With SR_SHOT=n in the environment it writes frame n to shot.ppm and stops.
+ * SR_HZ=n steps a race n times a second (a multiple of 10 up to 120; 60 by
+ * default, 10 for the original's rate).
  * The front end starts with the intro and Intro/Pic1; a key skips them.
  */
 #include <stdio.h>
@@ -178,6 +180,13 @@ static void controls(void         *opaque,
   win = SDL_GetRenderWindow(p->ren);
   if (SDL_GetWindowRelativeMouseMode(win) != (grab != 0))
     SDL_SetWindowRelativeMouseMode(win, grab != 0);
+  /* Text input only off the race: on, macOS's press and hold pops up its
+   * accent menu over a held key.
+   */
+  if (method != NULL && SDL_TextInputActive(win))
+    SDL_StopTextInput(win);
+  else if (method == NULL && !SDL_TextInputActive(win))
+    SDL_StartTextInput(win);
 }
 
 static void save_keys(const struct platform *p, const char *path)
@@ -497,6 +506,8 @@ int main(int argc, char **argv)
   h.league = argc == 4 ? atoi(argv[2]) : 0;
   h.track = argc == 4 ? atoi(argv[3]) : 0;
   h.shot_at = env != NULL ? atoi(env) : -1;
+  env = getenv("SR_HZ");
+  h.hz = env != NULL && atoi(env) > 0 ? atoi(env) : 60;  /* unset or not a number: 60 */
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;

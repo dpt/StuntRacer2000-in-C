@@ -17,6 +17,15 @@
 #define ARC_SCREEN 0x1FEC000u
 #define ARC_SCREEN_SIZE 0x14000u
 
+/* car.c's car that plays a 10 Hz stream in an N Hz race (see car_step10). */
+struct ahead
+{
+  int32_t at[6];     /* +&58..+&6C after its last tick: angles and position */
+  int32_t move[6];   /* what its last tick changed them by */
+  int32_t shown[6];  /* what they were last set to between ticks */
+  int32_t slow;      /* 1 if it steps at 10 Hz */
+};
+
 struct sr
 {
   uint8_t      mem[ARC_MEM_SIZE];      /* the memory image (mem.h) */
@@ -24,6 +33,10 @@ struct sr
   uint8_t      sink;                   /* screen writes outside the banks */
   uint8_t      key_state[256];         /* keys down, by internal key number */
   int32_t      race_input[2];          /* the players' control bits */
+  int32_t      hz;                     /* race steps a second (fixmath.h's rate_*), 10 as the original */
+  int32_t      tick;                   /* 1 on a race step that starts a 10 Hz frame */
+  int32_t      grip[7][5];             /* car.c's grip at N Hz, by car record (see grip_change) */
+  struct ahead ahead[7];               /* car.c's 10 Hz cars, by car record */
   uint8_t      names[17 * 6 * 16];     /* the computer drivers' names */
   char         name[16];               /* game_ai_name's and name_at's result */
   uint8_t      text[256][8];           /* Code.SRText's characters (load_text) */

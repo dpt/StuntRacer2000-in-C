@@ -12,6 +12,7 @@
 #include "fixmath.h"
 #include "load.h"
 #include "mem.h"
+#include "race.h"
 
 #define PRIZE 0x5A7BCu    /* Ka%: the prize money for places 1-3 */
 #define NO_TIME 35998
@@ -378,16 +379,24 @@ void game_demo(struct sr *g)
 int game_save_video(struct sr *g, const char *path)
 {
   FILE    *f;
+  int32_t  len;
   uint32_t a;
   int      bad;
+  int      c;
 
   /* PROCma: SAVE ih% to uh% */
   f = fopen(path, "wb");
   if (f == NULL)
     return -1;
+  len = race_rec_length(g);  /* the file counts it at the players' rate */
   bad = 0;
   for (a = VIDEO_AT; a < VIDEO_AT + VIDEO_SIZE; a++)
-    bad |= fputc(rd8(g, a), f) == EOF;
+  {
+    c = rd8(g, a);
+    if (a >= 0x7BDF0 && a < 0x7BDF4)
+      c = (int)((uint32_t)len >> (a - 0x7BDF0) * 8 & 0xFF);
+    bad |= fputc(c, f) == EOF;
+  }
   return fclose(f) != 0 || bad ? -1 : 0;
 }
 
@@ -422,6 +431,7 @@ int game_load_video(struct sr *g, const char *dir, const char *path)
   free(buf);
   if (bad)
     return bad;
+  race_rescale(g);  /* from the video's rate */
   players = rd32(g, 0x7BDE8);
   if (players < 1 || players > 2 || (uint32_t)rd32(g, 0x7BDE0) > 5 || (uint32_t)rd32(g, 0x7BDDC) > 6 ||
       (players == 2 && (uint32_t)rd32(g, 0x7BDE4) > 5))
@@ -512,7 +522,7 @@ static void stats(struct sr     *g,
   int32_t k;
   double y;
 
-  frames = rd32(g, 0x75058);
+  frames = rate_step(g, rd32(g, 0x75058));  /* in tenths */
   dist = rd32(g, 0x708B8 + (uint32_t)player * 4);
   d->time += frames;
   if (crashed)

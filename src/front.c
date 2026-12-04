@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "fixmath.h"
 #include "mem.h"
 #include "poly.h"
 #include "race.h"
@@ -2904,7 +2905,7 @@ void front_video(struct sr *g, uint8_t *px, const char *date)
   }
   snprintf(s, sizeof s, "(Series %d)", (int)rd32(g, 0x7BD10));
   centred(g, px, 640, 512 - 190, YELLOW, s);
-  n = rd32(g, 0x7BDF0);  /* FNn(!sd%), line 9940: tenths, hours only if any */
+  n = rate_step(g, rd32(g, 0x7BDF0));  /* FNn(!sd%), line 9940: tenths, hours only if any */
   hours[0] = '\0';
   if (n / 36000 > 0)
     snprintf(hours, sizeof hours, "%d:", (int)(n / 36000));

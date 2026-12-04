@@ -28,6 +28,8 @@
 #define R_P2_STREAM 0x7506Cu
 #define R_DASH 0x6FC44u
 #define C_COLLIDED 0x5ACACu
+#define R_FRAMES 0x75058u /* race steps since the start */
+#define REC_HZ 0x7BCD2u   /* the players' streams' rate (dh%'s spare byte) */
 
 static void car_reset(struct sr *g, int32_t full, int32_t which);
 
@@ -40,13 +42,15 @@ static uint32_t car_at(struct sr *g, int32_t slot)
 static void count(struct sr *g, int32_t slot, uint32_t total)
 {
   if (rd32(g, R_FROZEN) != 1)
-    wr32(g, total, rd32(g, total) + rd32(g, car_at(g, slot) + 0x74));
+    wr32(g, total, rd32(g, total) + rate_step(g, rd32(g, car_at(g, slot) + 0x74)));
 }
+
+static void step(struct sr *g, int32_t slot, int32_t ai, int32_t player);
 
 static void human(struct sr *g, int32_t slot, int32_t view)
 {
   if (slot != 0xFF)
-    car_update(g, car_at(g, slot), slot == view ? 0 : 1, 0);
+    step(g, slot, slot == view ? 0 : 1, 0);
 }
 
 /* &24868: forget the objects inserted last frame and empty the depth-sort list. */
@@ -61,12 +65,17 @@ static void world_restart(struct sr *g)
 /* pn% (&6EEC8): FNk's entrant browser, one frame from the camera car (the
  * seventh, Qf%!24): the six cars are placed without moving, then the camera,
  * then the scene with no dashboard. The bank flip and its wait (C% = 1,
- * &6EF90) are the platform's.
+ * &6EF90) are the platform's. It runs on the front end's clocks, not
+ * the race's, so the car code steps as at 10 Hz.
  */
 void race_view(struct sr *g, uint32_t cam)
 {
+  int32_t hz;
   int32_t slot;
 
+  hz = g->hz;
+  g->hz = 10;
+  g->tick = 1;
   wr32(g, cam + 0x18, 2);
   wr32(g, 0x5ACA4, 1);
   world_restart(g);
@@ -78,6 +87,7 @@ void race_view(struct sr *g, uint32_t cam)
   wr32(g, 0x5ACA8, 0);
   /* ponytail: r2-r5 are left over from the car code; with +&18 = 2 only the radar flag counts */
   view_draw(g, cam, 0, 0, 0, 0, 0);
+  g->hz = hz;
 }
 
 /* Car_code &5AD88 (Da%, vector 12): model `type` alone, turned by `angle`,
@@ -92,12 +102,35 @@ void race_model(struct sr *g,
                 int32_t    angle,
                 int32_t    shift)
 {
+  g->tick = 1;  /* the front end's clock: its ball turns each frame */
   wr32(g, 0x2499C, 1);
   world_restart(g);
   world_insert(g, angle & ~3, 0, 0, 0x100000, 0x100000, 0, 0, 0, 0, type, 0x5ADD0);
   model_scene(g, screen, 0, 0x154, 0, 0x100000, 0x100000 - (0x201 << shift), -(0x101 << shift), 0x100000, 0x9F,
               0x7F);
   wr32(g, 0x2499C, 0);
+}
+
+/* Does the car in `slot` step at 10 Hz? */
+static int slow(struct sr *g, int32_t slot)
+{
+  if (g->hz == 10)
+    return 0;
+  if (slot != rd32(g, R_P1) && slot != rd32(g, R_P2))
+    return 1;
+  return rd8(g, REC_HZ) == 0;
+}
+
+/* The car in `slot` takes its race step. */
+static void step(struct sr *g, int32_t slot, int32_t ai, int32_t player)
+{
+  int32_t n;
+
+  n = g->hz / 10;
+  if (slow(g, slot))  /* R_FRAMES has counted this step */
+    car_step10(g, car_at(g, slot), ai, player, (rd32(g, R_FRAMES) + n - 1) % n);
+  else
+    car_update(g, car_at(g, slot), ai, player);
 }
 
 void race_frame(struct sr *g)
@@ -122,7 +155,7 @@ void race_frame(struct sr *g)
     }
     if (rd32(g, R_ACTIVE + 4 * (uint32_t)slot) == 0)
       continue;
-    car_update(g, car_at(g, slot), slot == rd32(g, R_VIEW) ? 0 : 1, 0);
+    step(g, slot, slot == rd32(g, R_VIEW) ? 0 : 1, 0);
   }
   view = rd32(g, R_VIEW);
   if (view == 6)
@@ -132,13 +165,13 @@ void race_frame(struct sr *g)
      */
     if (rd32(g, 0x7BDD8) == 1)
     {
-      car_update(g, car_at(g, rd32(g, R_P2)), 0, 2);
-      car_update(g, car_at(g, rd32(g, R_P1)), 0, 1);
+      step(g, rd32(g, R_P2), 0, 2);
+      step(g, rd32(g, R_P1), 0, 1);
     }
     else
     {
-      car_update(g, car_at(g, rd32(g, R_P1)), 0, 1);
-      car_update(g, car_at(g, rd32(g, R_P2)), 0, 2);
+      step(g, rd32(g, R_P1), 0, 1);
+      step(g, rd32(g, R_P2), 0, 2);
     }
     car_collide(g);
     /* &6FA74: the top half for player 1 and the bottom for player 2,
@@ -168,12 +201,11 @@ void race_frame(struct sr *g)
 
 
 #define R_PLAYERS 0x701A4u  /* 1 or 2 human players */
-#define R_FRAMES 0x75058u /* frames since the start */
 #define R_BITS 0x75074u   /* control bits for each car this frame */
 #define R_LIVE 0x75040u   /* 0 while a replay plays */
 #define R_STATE 0x6FC8Cu
 #define R_LAPS 0x6FC30u   /* laps done, per player */
-#define R_LAP_TIME 0x70418u /* frames in the current lap, per player */
+#define R_LAP_TIME 0x70418u /* tenths in the current lap, per player */
 #define R_BEST 0x71094u   /* best lap in frames, per player */
 #define R_GATES 0x71084u  /* 8 bytes per player: &FF for each checkpoint passed */
 
@@ -301,6 +333,109 @@ static int32_t device(struct sr *g, int p, uint32_t slot)
   return bits;
 }
 
+/* ----- recordings at N Hz ----- */
+
+/* The computer cars' streams are 10 Hz, as in every original file, and
+ * their cars step at 10 Hz (car_step10), so they keep to their lines. The
+ * players' streams, recorded every race step, are at the rate in the byte
+ * &7BCD2: 0 for 10 Hz, as in every original file. A recording whose
+ * players' streams are 10 Hz plays them at 10 Hz too, so the tracks'
+ * demos play exactly as at 10 Hz. In memory the length [&7BDF0] counts
+ * race steps; in a file, steps at the players' rate.
+ */
+
+/* The players' streams' rate. */
+static int32_t rec_hz(struct sr *g)
+{
+  return rd8(g, REC_HZ) != 0 ? rd8(g, REC_HZ) : 10;
+}
+
+/* A stream's (bits, steps) pairs hold for their count of race steps.
+ * Rescaled, each pair ends at its old end time scaled and rounded, so the
+ * stream keeps its timing as a whole; counts past 255 split into more
+ * pairs of the same bits. A stream that no longer fits its &FFC bytes is
+ * cut short: returns the steps it still holds then, otherwise -1.
+ */
+static int64_t restream(struct sr *g, uint32_t at, int32_t from, int32_t to)
+{
+  uint8_t  in[0x1000];
+  uint32_t n;
+  int64_t  t;
+  int64_t  done;
+  int64_t  kept;
+  uint32_t o;
+  uint32_t i;
+  int64_t  d;
+  int32_t  w;
+
+  for (n = 0; n + 2 <= 0x1000 && rd8(g, at + n) != 0xFF; n += 2)
+  {
+    in[n] = rd8(g, at + n);
+    in[n + 1] = rd8(g, at + n + 1);
+  }
+  t = 0;
+  done = 0;
+  kept = 0;
+  o = 0;
+  for (i = 0; i < n; i += 2)
+  {
+    t += in[i + 1];
+    d = (t * to + from / 2) / from - done;
+    done += d;
+    if (d == 0)
+      continue;  /* rounded to no time: race_inputs would hold it a step */
+    do
+    {
+      if (o + 2 > 0xFFC)
+        goto full;
+      w = d > 0xFF ? 0xFF : (int32_t)d;
+      wr8(g, at + o, in[i]);
+      wr8(g, at + o + 1, (uint8_t)w);
+      o += 2;
+      kept += w;
+      d -= w;
+    }
+    while (d > 0);
+  }
+  kept = -1;
+full:
+  wr8(g, at + o, 0xFF);
+  wr8(g, at + o + 1, 0xFF);
+  return kept;
+}
+
+void race_rescale(struct sr *g)
+{
+  int32_t  from;
+  int32_t  to;
+  uint32_t i;
+  int32_t  s;
+  int64_t  kept;
+
+  from = rec_hz(g);
+  to = g->hz;
+  wr32(g, 0x7BDF0, (int32_t)(((int64_t)rd32(g, 0x7BDF0) * to + from / 2) / from));
+  if (from == 10 || from == to)
+    return;
+  for (i = 0; i < 2; i++)
+  {
+    s = rd32(g, 0x7BDE0 + i * 4);  /* the players' slots */
+    if (s < 0 || s >= 6)
+      continue;
+    if (i == 1 && (rd32(g, 0x7BDE8) != 2 || s == rd32(g, 0x7BDE0)))
+      continue;  /* no player 2, or player 1's stream, rescaled already */
+    kept = restream(g, 0x75CCCu + (uint32_t)s * 0x1000, from, to);
+    if (kept >= 0 && kept < rd32(g, 0x7BDF0))
+      wr32(g, 0x7BDF0, (int32_t)kept);  /* end with the inputs it kept */
+  }
+  wr8(g, REC_HZ, (uint8_t)(to == 10 ? 0 : to));
+}
+
+int32_t race_rec_length(struct sr *g)
+{
+  return (int32_t)(((int64_t)rd32(g, 0x7BDF0) * rec_hz(g) + g->hz / 2) / g->hz);
+}
+
 /* &753F0: this frame's control bits for every car into &75074. The computer
  * cars play back streams of (bits, frames) byte pairs from [&750C0 + slot*4];
  * [&750A8 + slot*4] is the frame of the last step. The players' bits come
@@ -312,6 +447,7 @@ static void race_inputs(struct sr *g, int32_t play)
   int32_t  now;
   int32_t  ip;
   uint32_t p;
+  int32_t  at;
   int32_t  bits;
   int32_t  wait;
 
@@ -335,11 +471,18 @@ static void race_inputs(struct sr *g, int32_t play)
       p = (uint32_t)rd32(g, 0x750C0u + (uint32_t)ip * 4);
       if (rd32(g, R_ACTIVE + (uint32_t)ip * 4) != 1)
         continue;
+      at = now;
+      if (slow(g, ip))  /* a 10 Hz stream, in 10 Hz frames, read on ticks */
+      {
+        if (!g->tick)
+          continue;
+        at = rate_step(g, now);
+      }
       bits = rd8(g, p);
       wait = rd8(g, p + 1);
-      if (bits != 0xFF && (wait == 0 || rd32(g, 0x750A8u + (uint32_t)ip * 4) + wait <= now))
+      if (bits != 0xFF && (wait == 0 || rd32(g, 0x750A8u + (uint32_t)ip * 4) + wait <= at))
       {
-        wr32(g, 0x750A8u + (uint32_t)ip * 4, now);
+        wr32(g, 0x750A8u + (uint32_t)ip * 4, at);
         p += 2;
         wr32(g, 0x750C0u + (uint32_t)ip * 4, (int32_t)p);
         bits = rd8(g, p);
@@ -449,7 +592,7 @@ static void lap_done(struct sr *g, int32_t p, int32_t more)
   wr32(g, R_LAP_TIME + (uint32_t)p * 4, 0);
   wr8(g, 0x70B48u + (uint32_t)p * 4 + 1, 0);
   time_clear(g, p + 1);
-  wr32(g, 0x703F4u + (uint32_t)p * 4, 0x96);
+  wr32(g, 0x703F4u + (uint32_t)p * 4, rate_frames(g, 0x96));
   if (more)
     position(g, p);
 }
@@ -485,7 +628,7 @@ static void line(struct sr *g, int32_t p)
   {
     wr32(g, 0x70F6C, 1);
     wr8(g, 0x70B68u + (uint32_t)p * 4 + 1, (uint8_t)(total - laps));
-    wr32(g, 0x70404u + (uint32_t)p * 4, 0x28);
+    wr32(g, 0x70404u + (uint32_t)p * 4, rate_frames(g, 0x28));
     lap_done(g, p, rd32(g, 0x70F6C) == 1);
     return;
   }
@@ -501,7 +644,7 @@ static void line(struct sr *g, int32_t p)
       if (r4 != 0)
       {
         r4 = 0x701AC;
-        wr32(g, 0x701AC, 0x2D);
+        wr32(g, 0x701AC, rate_frames(g, 0x2D));
       }
     }
     if (rd32(g, R_R4 + (uint32_t)p * 4) == 0)
@@ -511,15 +654,15 @@ static void line(struct sr *g, int32_t p)
       snd_attach(g, rd32(g, 0x70D8C) + 2, "Finished");
       snd_control(g, rd32(g, 0x70D8C) + 4, -15, rd32(g, 0x70B44), -1);
       snd_control(g, rd32(g, 0x70D8C) + 2, -15, rd32(g, 0x70B44), -1);
-      wr32(g, 0x6FC38u + (uint32_t)p * 4, rd32(g, R_FRAMES));
+      wr32(g, 0x6FC38u + (uint32_t)p * 4, rate_step(g, rd32(g, R_FRAMES)));  /* in tenths */
       wr32(g, 0x703E8, rd32(g, 0x703E8) + 1);
       if (rd32(g, 0x703E8) >= rd32(g, R_PLAYERS))
-        wr32(g, 0x701AC, 0x41);
+        wr32(g, 0x701AC, rate_frames(g, 0x41));
     }
   }
   wr8(g, 0x70B68u + (uint32_t)p * 4, 0x11);
   wr8(g, 0x70B68u + (uint32_t)p * 4 + 1, 0x11);
-  wr32(g, 0x70404u + (uint32_t)p * 4, 0x32);
+  wr32(g, 0x70404u + (uint32_t)p * 4, rate_frames(g, 0x32));
   lap_done(g, p, rd32(g, 0x70F6C) == 1);
 }
 
@@ -573,7 +716,7 @@ hit:
   wr8(g, b, 0x14);
   wr8(g, b + 1, (uint8_t)(rd8(g, b + 1) + 1));
   wr32(g, 0x70420u + (uint32_t)p * 4, rd8(g, b + 1));
-  wr32(g, 0x703FCu + (uint32_t)p * 4, 0x1E);
+  wr32(g, 0x703FCu + (uint32_t)p * 4, rate_frames(g, 0x1E));
   position(g, p);
 }
 
@@ -673,7 +816,7 @@ static void killer(struct sr *g)
     t = rd32(g, timer);
     if (t == 0xFF)
       continue;
-    t--;
+    t -= t == 0x100 ? 2 : 1;  /* past 0xFF, the off value at N Hz */
     wr32(g, timer, t < 0 ? 0xFF : t);
     if (t >= 0)
       continue;
@@ -713,14 +856,20 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
     wr32(g, 0x6F058, play);
     wr32(g, 0x6F040, frames);
     race_keys(g);
+    /* paused, the 10 Hz original still runs its per-frame counters */
+    g->tick = g->hz == 10;
+    if (rd32(g, 0x6F058) == 1)
+      g->tick = rd32(g, R_FRAMES) % (g->hz / 10) == 0;
     race_inputs(g, rd32(g, 0x6F058));
     if (rd32(g, 0x6F058) == 1)
     {
-      world_animate(g);
+      if (g->tick)
+        world_animate(g);
       for (s = 5; s >= 0; s--)
         wr32(g, car_at(g, s) + 0x54, rd32(g, R_BITS + (uint32_t)s * 4));
       wr32(g, R_FRAMES, rd32(g, R_FRAMES) + 1);
-      if (rd32(g, R_STATE) < 6)    /* &6F5D8 */
+      /* &6F5D8: lap times count tenths */
+      if (rd32(g, R_STATE) < 6 && g->tick)
       {
         wr32(g, 0x70418, rd32(g, 0x70418) + 1);
         wr32(g, 0x7041C, rd32(g, 0x7041C) + 1);
@@ -734,13 +883,13 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
       b = rd32(g, R_PLAYERS) == 1 ? 0xFF : rd32(g, car_at(g, rd32(g, R_P2)) + 0xFC);
       if (a != 0 && b != 0 && rd32(g, 0x6FCA4) != 1 && rd32(g, 0x6FB18) != 1 &&
           rd32(g, 0x701AC) == 0xFF)  /* &6F57C */
-        wr32(g, 0x701AC, 0x3C);
+        wr32(g, 0x701AC, rate_frames(g, 0x3C));
       if (rd32(g, 0x6FCA4) == 1)   /* &6F5A8 */
       {
         if (a != 0 && rd32(g, 0x701B8) == 0xFF)
-          wr32(g, 0x701B8, 0x32);
+          wr32(g, 0x701B8, rate_frames(g, 0x32));
         if (b != 0 && rd32(g, 0x701BC) == 0xFF)
-          wr32(g, 0x701BC, 0x32);
+          wr32(g, 0x701BC, rate_frames(g, 0x32));
       }
       if (rd8(g, 0x5A851) == 1)
       {
@@ -798,7 +947,7 @@ static void countdown(struct sr *g)
 
   if (rd32(g, 0x70414) < 0)
   {
-    wr32(g, 0x70414, 10);
+    wr32(g, 0x70414, rate_frames(g, 10));
     ch = rd32(g, 0x70D8C) + 4;
     snd_attach(g, ch, "Start");
     snd_control(g, ch, -15, rd32(g, 0x6FCC4), -1);
@@ -863,7 +1012,7 @@ int race_loop(struct sr *g)
     {
       t = rd32(g, car_at(g, s) + 0xFC);
       if (t != 0 && t < 0x1E)
-        c = 0x3C;
+        c = rate_frames(g, 0x3C);
     }
     wr32(g, 0x701AC, c);
     if (c == 0)
@@ -871,7 +1020,10 @@ int race_loop(struct sr *g)
   }
   else if (c != 0xFF)
   {
-    wr32(g, 0x701AC, c - 1);
+    /* at N Hz the count can start past 0xFF, the off value: skip it.
+     * ponytail: a step short, unseen.
+     */
+    wr32(g, 0x701AC, c == 0x100 ? 0xFE : c - 1);
   }
   /* &709C4: leaving the race. The cars' settings go with the recording
    * (&7BD14-&7BDD0, for a saved video); a race, not a replay, notes its
@@ -1027,7 +1179,8 @@ static void stream_reset(struct sr *g)
   }
   if (rd32(g, R_LIVE) == 2)
   {
-    /* a live race: each human's recording starts empty */
+    /* a live race: each human's recording starts empty, at the race's rate */
+    wr8(g, REC_HZ, (uint8_t)(g->hz == 10 ? 0 : g->hz));
     p = (uint32_t)rd32(g, 0x75090 + (uint32_t)rd32(g, 0x75068) * 4);
     wr8(g, p, 0);
     wr8(g, p + 1, 0xFF);
@@ -1078,6 +1231,8 @@ static void race_setup(struct sr *g, int32_t full)
   size_t i;
 
   car_reset(g, full, 0xFF);
+  memset(g->grip, 0, sizeof g->grip);  /* car.c's N Hz history starts afresh */
+  memset(g->ahead, 0, sizeof g->ahead);
   wr32(g, R_P1_STREAM, rd32(g, R_P1));
   wr32(g, R_P2_STREAM, rd32(g, R_P2));
   wr32(g, 0x75B0C, 0);

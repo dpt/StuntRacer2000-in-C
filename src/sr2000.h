@@ -70,6 +70,7 @@ struct sr_host
   int         league;    /* with track, a practice there, without the front end; 0 for the front end */
   int         track;
   int         shot_at;   /* the frame drawn with `save` set, after which the game stops; -1 for none */
+  int         hz;        /* race steps a second, a multiple of 10 up to 120; 0 for the original's 10 */
 
   /* Show w by SR_H pixels of ARGB (w is SR_W, or twice it for the intro),
    * and with `save` keep them as a screenshot.

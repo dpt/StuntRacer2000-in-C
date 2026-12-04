@@ -4,6 +4,7 @@
 #define SR_FIXMATH_H
 
 #include <stdint.h>
+#include "sr.h"
 
 int32_t arc_div(int32_t num, int32_t den);
 
@@ -18,5 +19,36 @@ static inline int32_t iabs(int32_t v)
 {
   return v < 0 ? (int32_t)(0u - (uint32_t)v) : v;
 }
+
+/* ----- the race step rate ----- */
+
+/* The original steps a race 10 times a second and every rate in the car and
+ * race code is per 10 Hz frame. With g->hz (a multiple of 10) steps a second
+ * these scale a rate to one step. At 10 Hz each is the original's expression.
+ */
+
+/* A change per frame, as a change per step. */
+static inline int32_t rate_step(const struct sr *g, int32_t x)
+{
+  return g->hz == 10 ? x : (int32_t)((int64_t)x * 10 / g->hz);
+}
+
+/* A change over one step, as the change over a frame. */
+static inline int32_t rate_frame(const struct sr *g, int32_t x)
+{
+  return g->hz == 10 ? x : (int32_t)((int64_t)x * g->hz / 10);
+}
+
+/* n frames, in steps. */
+static inline int32_t rate_frames(const struct sr *g, int32_t n)
+{
+  return n * g->hz / 10;
+}
+
+/* What x falls by in a step, where a frame takes x >> s (ASR) off it. */
+int32_t rate_decay(const struct sr *g, int32_t x, int s);
+
+/* The weight, out of `one`, kept in a step of a blend that keeps w of `one` a frame. */
+int32_t rate_blend(const struct sr *g, int32_t w, int32_t one);
 
 #endif
