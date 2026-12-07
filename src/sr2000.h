@@ -25,6 +25,45 @@ struct sr;
  */
 enum { KEY_UP = 1, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_OK, KEY_BACK, KEY_DELETE, KEY_ALL, KEY_SELECT };
 
+/* RISC OS internal key numbers (negative INKEY - 1), indexing key_state. */
+enum
+{
+  IKEY_SHIFT = 0x00,
+  IKEY_CTRL = 0x01,
+  IKEY_LEFT_ALT = 0x05,
+  IKEY_RIGHT_ALT = 0x08,
+  IKEY_3 = 0x11,
+  IKEY_4 = 0x12,
+  IKEY_5 = 0x13,
+  IKEY_F4 = 0x14,
+  IKEY_LEFT = 0x19,
+  IKEY_F11 = 0x1C,
+  IKEY_F12 = 0x1D,
+  IKEY_F10 = 0x1E,
+  IKEY_7 = 0x24,
+  IKEY_I = 0x25,
+  IKEY_DOWN = 0x29,
+  IKEY_1 = 0x30,
+  IKEY_2 = 0x31,
+  IKEY_6 = 0x34,
+  IKEY_P = 0x37,
+  IKEY_UP = 0x39,
+  IKEY_X = 0x42,
+  IKEY_J = 0x45,
+  IKEY_K = 0x46,
+  IKEY_APOSTROPHE = 0x4F,
+  IKEY_L = 0x56,
+  IKEY_Z = 0x61,
+  IKEY_SPACE = 0x62,
+  IKEY_SLASH = 0x68,
+  IKEY_ESCAPE = 0x70,
+  IKEY_F1 = 0x71,
+  IKEY_F2 = 0x72,
+  IKEY_F3 = 0x73,
+  IKEY_F9 = 0x77,
+  IKEY_RIGHT = 0x79
+};
+
 /* The redefinable controls, bit c of a player's control bits for control
  * c: steer left, steer right, accelerate, brake, nitro and turbo boost.
  * There are three sets, as the original's key drivers have: binding b is

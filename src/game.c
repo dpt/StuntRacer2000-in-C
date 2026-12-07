@@ -122,12 +122,12 @@ void game_stats(struct sr           *g,
   }
   else      /* line 13700: the car tables PROCq wrote */
   {
-    out[0] = (int32_t)(rd32(g, A_6FB6C + at) / 65536.0 * 100);
-    out[1] = (int32_t)(rd32(g, A_6FB54 + at) / 16384.0 * 100);
-    out[2] = (int32_t)(100 - rd32(g, A_6FB9C + at) / 5120.0 * 100);
-    out[3] = rd32(g, A_6FB84 + at) == 64;
+    out[0] = (int32_t)(rd32(g, R_ENGINE + at) / 65536.0 * 100);
+    out[1] = (int32_t)(rd32(g, R_GRIP + at) / 16384.0 * 100);
+    out[2] = (int32_t)(100 - rd32(g, R_NITRO + at) / 5120.0 * 100);
+    out[3] = rd32(g, R_TURBO + at) == 64;
     for (gi = 0; gi < 4; gi++) /* oh% to rh%, / 628.7 */
-      out[4 + gi] = (int32_t)(rd32(g, A_6FBB4 + (uint32_t)gi * 24 + at) / 628.7);
+      out[4 + gi] = (int32_t)(rd32(g, R_GEARS + (uint32_t)gi * 24 + at) / 628.7);
   }
 }
 
@@ -190,12 +190,12 @@ static void car_params(struct sr *g, const struct driver *d, uint32_t slot)
   int gi;
 
   at = slot * 4;
-  wr32(g, A_6FB54 + at, (int32_t)((d->grip / 100.0) * 16384 * d->factor));
-  wr32(g, A_6FB6C + at, (int32_t)((d->engine / 100.0) * 65536 * d->factor));
-  wr32(g, A_6FB84 + at, d->turbo * 64);
-  wr32(g, A_6FB9C + at, (int32_t)(((100 - d->nitro) / 100.0) * 5120));
+  wr32(g, R_GRIP + at, (int32_t)((d->grip / 100.0) * 16384 * d->factor));
+  wr32(g, R_ENGINE + at, (int32_t)((d->engine / 100.0) * 65536 * d->factor));
+  wr32(g, R_TURBO + at, d->turbo * 64);
+  wr32(g, R_NITRO + at, (int32_t)(((100 - d->nitro) / 100.0) * 5120));
   for (gi = 0; gi < 4; gi++)
-    wr32(g, A_6FBB4 + (uint32_t)gi * 24 + at, (int32_t)(d->gear[gi] * 628.7 * d->factor));
+    wr32(g, R_GEARS + (uint32_t)gi * 24 + at, (int32_t)(d->gear[gi] * 628.7 * d->factor));
 }
 
 /* PROCGa (line 15090): the next track, after the fourth the next league
@@ -278,7 +278,7 @@ int game_setup(struct sr           *g,
   wr32(g, D_LEAGUE, league);      /* !fd% */
   wr32(g, D_SERIES, d->series);   /* !ed%, the series */
   wr32(g, D_PLAYERS, 1);     /* !hd% */
-  wr32(g, A_7BDEC, 1);     /* !id% */
+  wr32(g, D_P1_POLE, 1);     /* !id% */
   wr32(g, A_715D4, kind);      /* !Ik% */
   wr32(g, R_STATE, kind);      /* !Lk% */
 
@@ -288,14 +288,14 @@ int game_setup(struct sr           *g,
   for (s = 0; s < 6; s++)
   {
     wr32(g, R_ACTIVE + s * 4, ai && s != (uint32_t)slot);
-    wr8(g, A_7BCCC + s, ai || s == (uint32_t)slot);
+    wr8(g, D_STATE + s, ai || s == (uint32_t)slot);
   }
   car_params(g, d, (uint32_t)slot);
 
   /* PROCA and FNe: the drivers' names; !xk% the computer cars */
   for (s = 0; s < 6; s++)
-    load_name(g, A_70B88 + s * 16, s == (uint32_t)slot ? d->name : game_ai_name(g, league, track, (int)s + 1));
-  wr32(g, A_70BE8, ai);
+    load_name(g, R_NAMES + s * 16, s == (uint32_t)slot ? d->name : game_ai_name(g, league, track, (int)s + 1));
+  wr32(g, R_RANKED, ai);
   return slot;
 }
 
@@ -305,17 +305,17 @@ void game_replay(struct sr *g)
 
   /* PROCQ(FALSE): PROCq with _% = -1 (the players stay) and state 3 */
   wr32(g, R_RADAR, 0);     /* !sk%: no scanners */
-  wr32(g, A_6F738, 0);
-  wr32(g, A_7046C, 0);     /* !wk% */
-  wr32(g, A_70BE8, 0);     /* !xk%: no race positions */
-  wr32(g, A_75060, 0);     /* !Ak% = FNJ(0) */
-  wr32(g, A_75064, 0);     /* !Bk% */
+  wr32(g, R_RADAR + 4, 0);
+  wr32(g, R_TAG, 0);     /* !wk% */
+  wr32(g, R_RANKED, 0);     /* !xk%: no race positions */
+  wr32(g, R_DEVICE, 0);     /* !Ak% = FNJ(0) */
+  wr32(g, R_DEVICE + 4, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck%: the recordings drive every car */
   wr32(g, A_6FB4C, 0);     /* !Kk% */
   wr32(g, A_715D4, 3);     /* !Ik% */
   wr32(g, R_STATE, 3);     /* !Lk% */
   for (s = 0; s < 6; s++)     /* PROC`a from dh%: every car follows its recording */
-    wr32(g, R_ACTIVE + s * 4, rd8(g, A_7BCCC + s));
+    wr32(g, R_ACTIVE + s * 4, rd8(g, D_STATE + s));
 }
 
 /* PROCq with the recording's players (!hd%, !jd%, !kd%) and its view
@@ -328,23 +328,23 @@ static void video(struct sr *g, int32_t state, int32_t look)
 
   players = rd32(g, D_PLAYERS);
   wr32(g, R_RADAR, 0);     /* !sk% */
-  wr32(g, A_6F738, 0);
-  wr32(g, A_7046C, 0);     /* !wk% */
-  wr32(g, A_70BE8, 0);     /* !xk% */
-  wr32(g, A_75060, 0);     /* !Ak% */
-  wr32(g, A_75064, 0);     /* !Bk% */
+  wr32(g, R_RADAR + 4, 0);
+  wr32(g, R_TAG, 0);     /* !wk% */
+  wr32(g, R_RANKED, 0);     /* !xk% */
+  wr32(g, R_DEVICE, 0);     /* !Ak% */
+  wr32(g, R_DEVICE + 4, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck% */
-  wr32(g, A_7503C, players);     /* !Dk% */
+  wr32(g, R_INPUTS, players);     /* !Dk% */
   wr32(g, R_PLAYERS, players);     /* !Ek% */
   wr32(g, R_P1, rd32(g, D_SLOT1));   /* !md% */
   wr32(g, R_P2, players == 2 ? rd32(g, D_SLOT2) : 0xFF); /* !nd% */
-  wr32(g, A_6FB50, players == 2);    /* !Fk% */
+  wr32(g, R_TWO_DASH, players == 2);    /* !Fk% */
   wr32(g, R_VIEW, rd32(g, D_VIEW));   /* !Gd% */
   wr32(g, A_6FB4C, 0);     /* !Kk% */
   wr32(g, A_715D4, state);     /* !Ik% */
   wr32(g, R_STATE, look);      /* !Lk% */
   for (s = 0; s < 6; s++)     /* PROC`a from dh% */
-    wr32(g, R_ACTIVE + s * 4, rd8(g, A_7BCCC + s));
+    wr32(g, R_ACTIVE + s * 4, rd8(g, D_STATE + s));
 }
 
 void game_attract(struct sr *g)
@@ -367,12 +367,12 @@ void game_demo(struct sr *g)
    * named "Demo Driver n"
    */
   video(g, 5, 3);
-  wr32(g, A_6ED0C, 1);     /* !Fd% */
+  wr32(g, R_DEMO, 1);     /* !Fd% */
   wr32(g, R_VIEW, rand() % 6);    /* !Gd% = RND(6) - 1 */
   for (s = 0; s < 6; s++)     /* PROCA(..., -2) */
   {
     snprintf(name, sizeof name, "Demo Driver %u", (unsigned)s + 1);
-    load_name(g, A_70B88 + s * 16, name);
+    load_name(g, R_NAMES + s * 16, name);
   }
 }
 
@@ -449,7 +449,7 @@ int game_load_video(struct sr *g, const char *dir, const char *path)
       get_name(g, name, D_NAME2);
     else
       snprintf(name, sizeof name, "%s", game_ai_name(g, league, track, (int)s + 1));
-    load_name(g, A_70B88 + s * 16, name);
+    load_name(g, R_NAMES + s * 16, name);
   }
   return 0;
 }
@@ -475,21 +475,21 @@ void game_setup2(struct sr           *g,
     slot = d2->grid;
     wr32(g, D_SABOTAGE, d1->sabotage + d2->sabotage);
   }
-  wr32(g, A_701B0, lives);     /* !Rd% */
-  wr32(g, A_701B4, lives);     /* !Sd% */
-  wr32(g, A_6F738, d2->scanner);   /* sk%!4 */
+  wr32(g, R_LIVES, lives);     /* !Rd% */
+  wr32(g, R_LIVES + 4, lives);     /* !Sd% */
+  wr32(g, R_RADAR + 4, d2->scanner);   /* sk%!4 */
   wr32(g, R_P2, slot);      /* !nd% */
   wr32(g, D_SLOT2, slot);      /* !kd% */
   wr32(g, R_VIEW, 6);     /* !Gd% */
   wr32(g, D_VIEW, 6);     /* !ld% */
-  wr32(g, A_6FB50, 1);     /* !Fk% */
+  wr32(g, R_TWO_DASH, 1);     /* !Fk% */
   wr32(g, R_PLAYERS, 2);     /* !Ek% */
-  wr32(g, A_7503C, 2);     /* !Dk% */
+  wr32(g, R_INPUTS, 2);     /* !Dk% */
   wr32(g, D_PLAYERS, 2);     /* !hd% */
   wr32(g, R_ACTIVE + (uint32_t)slot * 4, 0);
-  wr8(g, A_7BCCC + (uint32_t)slot, 1);
+  wr8(g, D_STATE + (uint32_t)slot, 1);
   car_params(g, d2, (uint32_t)slot);
-  load_name(g, A_70B88 + (uint32_t)slot * 16, d2->name);
+  load_name(g, R_NAMES + (uint32_t)slot * 16, d2->name);
   put_name(g, D_NAME2, d2->name);    /* $rd% */
 }
 
@@ -639,7 +639,7 @@ static void table(struct sr           *g,
   for (i = 0; i < r->n; i++)
   {
     id[i] = i;
-    r->time[i] = i < 6 ? rd32(g, A_7BCD8 + (uint32_t)i * 4) : t[i - 6];
+    r->time[i] = i < 6 ? rd32(g, D_QUAL_TIMES + (uint32_t)i * 4) : t[i - 6];
   }
   sort(r->n, id, r->time);
   /* the grid places keep their drivers' names: those pushed out take the
@@ -701,20 +701,20 @@ static void race(struct sr           *g,
   for (k = 0; k < players; k++)
   {
     old_best[k] = d[k]->best;
-    d[k]->best = rd32(g, A_6FC38 + (uint32_t)k * 4);
+    d[k]->best = rd32(g, R_RACE_TIME + (uint32_t)k * 4);
   }
   /* a wrecked car has no time; more than three suspend the session */
   wrecked = 0;
   for (s = 0; s < 6; s++)
     if (rd32(g, (uint32_t)rd32(g, R_CARS + s * 4) + 252) != 0)
     {
-      wr32(g, A_7BCF0 + s * 4, NO_TIME);
+      wr32(g, D_RACE_TIMES + s * 4, NO_TIME);
       wrecked++;
     }
   for (s = 0; s < 6; s++)
   {
     id[s] = (int)s;
-    r->time[s] = rd32(g, A_7BCF0 + s * 4);
+    r->time[s] = rd32(g, D_RACE_TIMES + s * 4);
   }
   for (k = 0; k < players; k++)
     r->time[d[k]->grid] = d[k]->best;
@@ -770,8 +770,8 @@ static void penalty(struct sr *g, int kind, int player, struct result *r)
   int      i;
 
   for (i = 0, least = 0; i < 6; i++)
-    if (i == 0 || rd32(g, A_7BE1C + (uint32_t)i * 4) < least)
-      least = rd32(g, A_7BE1C + (uint32_t)i * 4);
+    if (i == 0 || rd32(g, D_DISTANCES + (uint32_t)i * 4) < least)
+      least = rd32(g, D_DISTANCES + (uint32_t)i * 4);
   r->least = least * .95;
   laps = rd8(g, TRAILER + 13);
   at = (uint32_t)player * 4;
@@ -787,7 +787,7 @@ static void penalty(struct sr *g, int kind, int player, struct result *r)
     r->penalty[player] = 1;
     r->lap[player] = 35999;
     wr32(g, R_BEST + at, 35999);
-    wr32(g, A_6FC38 + at, 35999);
+    wr32(g, R_RACE_TIME + at, 35999);
   }
 }
 
@@ -836,8 +836,8 @@ void game_finish2(struct sr     *g,
       return;
     }
     for (i = 0; i < 4; i++)  /* PROCQa: ee%, ee%!4, he% and he%!4 */
-      if (rd32(g, (i < 2 ? R_BEST : A_6FC38 - 8) + (uint32_t)i * 4) == 0)
-        wr32(g, (i < 2 ? R_BEST : A_6FC38 - 8) + (uint32_t)i * 4, 35999);
+      if (rd32(g, (i < 2 ? R_BEST : R_RACE_TIME - 8) + (uint32_t)i * 4) == 0)
+        wr32(g, (i < 2 ? R_BEST : R_RACE_TIME - 8) + (uint32_t)i * 4, 35999);
     /* a%(player, 25): the slots !md% and !nd% */
     r->crashed = rd32(g, (uint32_t)rd32(g, R_CARS + (uint32_t)rd32(g, R_P1) * 4) + 252) != 0;
     stats(g, d1, 0, r->crashed, r);
@@ -863,12 +863,12 @@ void game_finish2(struct sr     *g,
   }
   r->n = 2;
   r->place = -1;
-  if (rd32(g, R_STATE) == GAME_KILLER && rd32(g, A_701B0) != rd32(g, A_701B4)) /* PROCEa */
-    r->place = rd32(g, A_701B0) > rd32(g, A_701B4) ? 0 : 1;
+  if (rd32(g, R_STATE) == GAME_KILLER && rd32(g, R_LIVES) != rd32(g, R_LIVES + 4)) /* PROCEa */
+    r->place = rd32(g, R_LIVES) > rd32(g, R_LIVES + 4) ? 0 : 1;
   for (i = 0; i < 2; i++)
   {
     t = rd32(g, R_BEST + (uint32_t)i * 4);  /* ee%, ee%!4 */
-    r->time[i] = rd32(g, R_STATE) == GAME_KILLER ? rd32(g, A_701B0 + (uint32_t)i * 4) : t == 0 ? 35999 : t;
+    r->time[i] = rd32(g, R_STATE) == GAME_KILLER ? rd32(g, R_LIVES + (uint32_t)i * 4) : t == 0 ? 35999 : t;
     snprintf(r->name[i], sizeof r->name[i], "%s", i == 0 ? d1->name : d2->name);
   }
   if (rd32(g, R_STATE) == GAME_KILLER)   /* line 3580 */
@@ -907,8 +907,8 @@ void game_finish(struct sr     *g,
   /* PROCQa */
   if (rd32(g, R_BEST) == 0)
     wr32(g, R_BEST, 35999);
-  if (rd32(g, A_6FC38) == 0)
-    wr32(g, A_6FC38, 35999);
+  if (rd32(g, R_RACE_TIME) == 0)
+    wr32(g, R_RACE_TIME, 35999);
   /* FNF(car, 252): the wreck flag of the driver's car, slot 0 alone in
    * qualifying (PROCE), its grid place in a race
    */

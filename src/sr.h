@@ -13,13 +13,30 @@
 
 #define ARC_MEM_SIZE 0x80000u
 
-/* Screen memory: two mode 9 banks of &A000 bytes at the top of the low 32 MB. */
+/* Screen memory: two mode 9 banks of &A000 bytes at the top of the low 32 MB,
+ * 256 rows of 160 bytes (320 pixels at 4 bits) each.
+ */
 #define ARC_SCREEN 0x1FEC000u
 #define ARC_SCREEN_SIZE 0x14000u
+#define ARC_BANK 0xA000u
+#define ARC_ROW 160u
 
 /* Race steps a second: the original's, and the most the port runs. */
 #define ORIG_HZ 10
 #define MAX_HZ 120
+
+/* Car records: six cars and the camera (car.h's CAR_RECORDS). */
+#define CAR_COUNT 7
+
+/* car.c's grip history for a car at N Hz (see grip_change). */
+struct grip
+{
+  int32_t tx;   /* the last target velocity */
+  int32_t ty;
+  int32_t vx;   /* the velocity the last step ended with */
+  int32_t vy;
+  int32_t ran;  /* 2 if the grip test ran in this step, 1 if in the last */
+};
 
 /* car.c's car that plays a 10 Hz stream in an N Hz race (see car_step10). */
 struct ahead
@@ -39,8 +56,8 @@ struct sr
   int32_t      race_input[2];          /* the players' control bits */
   int32_t      hz;                     /* race steps a second (fixmath.h's rate_*), 10 as the original */
   int32_t      tick;                   /* 1 on a race step that starts a 10 Hz frame */
-  int32_t      grip[7][5];             /* car.c's grip at N Hz, by car record (see grip_change) */
-  struct ahead ahead[7];               /* car.c's 10 Hz cars, by car record */
+  struct grip  grip[CAR_COUNT];        /* car.c's grip at N Hz, by car record */
+  struct ahead ahead[CAR_COUNT];       /* car.c's 10 Hz cars, by car record */
   uint8_t      names[17 * 6 * 16];     /* the computer drivers' names */
   char         name[16];               /* game_ai_name's and name_at's result */
   uint8_t      text[256][8];           /* Code.SRText's characters (load_text) */

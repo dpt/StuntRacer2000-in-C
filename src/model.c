@@ -2,10 +2,8 @@
 
 /* 3D model renderer (Code, &24FD0-&2634C).
  *
- * A model header (pointer table at &2B8CC, indexed by type) holds:
- *   +&04 face count - 1, +&08 vertex count - 1, +&0C cull mode (0 or 3 draw
- *   both sides), +&10 far threshold (negative), +&18 near plane, +&20 faces,
- *   +&28 x and y offset, +&30 vertices (x, y, z words).
+ * A model header (pointer table at &2B8CC, indexed by type) is laid out as
+ * the MODEL_ offsets below; +&1C and +&24 size the model for the sort key.
  * Vertices are rotated into &4AFF8 (16 bytes each, (x, depth, y)). A face is
  * four words: vertex numbers (bytes, from 1; 0 ends the list), more vertex
  * numbers, colour and a distance threshold. A second vertex of &FF makes the
@@ -17,7 +15,6 @@
 #include "fixmath.h"
 #include "mem.h"
 #include "poly.h"
-
 
 static int32_t mul12(int32_t a, int32_t b)
 {
@@ -47,9 +44,9 @@ void model_matrix_from(struct sr *g, uint32_t angles, uint32_t m)
   {
     o = rd32(g, angles + (uint32_t)i * 4);
     wr32(g, m, rd32(g, COS + (uint32_t)o));
-    wr32(g, m + 4, rd32(g, COS + (uint32_t)o + 0x5A0));
+    wr32(g, m + 4, rd32(g, COS + (uint32_t)o + TURN / 4));
     wr32(g, m + 8, rd32(g, SIN + (uint32_t)o));
-    wr32(g, m + 12, rd32(g, SIN + (uint32_t)o + 0x5A0));
+    wr32(g, m + 12, rd32(g, SIN + (uint32_t)o + TURN / 4));
     m += 16;
   }
 }
@@ -155,7 +152,7 @@ void model_horizon(struct sr *g)
   int32_t  dx;
   int32_t  dy;
 
-  a = rd32(g, M_ANGLES + 4) - 0x5A0;
+  a = rd32(g, M_ANGLES + 4) - TURN / 4;
   if (a < 0)
     a = -a;
   if (a < 0xC8)
@@ -624,23 +621,23 @@ void model_draw(struct sr *g, uint32_t e)
   type = rd32(g, e + 0xC);
   wr32(g, M_TYPE, type);
   h = (uint32_t)rd32(g, MODELS + (uint32_t)type * 4);
-  x = rd32(g, e) + rd32(g, h + 0x28);
-  y = rd32(g, e + 4) + rd32(g, h + 0x2C);
+  x = rd32(g, e) + rd32(g, h + MODEL_DX);
+  y = rd32(g, e + 4) + rd32(g, h + MODEL_DY);
   z = rd32(g, e + 8);
   cam = (uint32_t)rd32(g, type >= 0 ? M_CAM : M_CAM_NEG);
   dx = rd32(g, cam) - x;
   dy = rd32(g, cam + 4) - y;
   dz = rd32(g, cam + 8) - z;
-  nf = rd32(g, h + 4);
-  nv = rd32(g, h + 8);
-  wr32(g, M_NEAR, rd32(g, h + 0x18));
-  wr32(g, M_FACES, rd32(g, h + 0x20));
-  wr32(g, M_CULL, rd32(g, h + 0xC));
-  wr32(g, M_FAR, rd32(g, h + 0x10));
+  nf = rd32(g, h + MODEL_NFACES);
+  nv = rd32(g, h + MODEL_NVERT);
+  wr32(g, M_NEAR, rd32(g, h + MODEL_NEAR));
+  wr32(g, M_FACES, rd32(g, h + MODEL_FACES));
+  wr32(g, M_CULL, rd32(g, h + MODEL_CULL));
+  wr32(g, M_FAR, rd32(g, h + MODEL_FAR));
   wr32(g, M_NVERT, nv);
 
   /* &25058: rotate into the view. */
-  v = h + 0x30;
+  v = h + MODEL_VERTS;
   o = VERTS;
   m = M_MATRIX;
   for (; nv >= 0; nv--, v += 12, o += 16)
@@ -839,7 +836,7 @@ void model_scene(struct sr *g,
   wr32(g, A_25E10, w);
   wr32(g, A_25FF8, h);
   wr32(g, A_25FFC, w);
-  wr32(g, S_FILL, (h + 1) * 160);
+  wr32(g, S_FILL, (h + 1) * (int32_t)ARC_ROW);
   wr32(g, A_25E20, (int32_t)screen);
   wr32(g, A_26004, (int32_t)screen);
   wr32(g, S_SCREEN, (int32_t)screen);
@@ -893,10 +890,10 @@ void model_scene(struct sr *g,
     z = rd32(g, e + 8);
     type = rd32(g, e + 12);
     hd = (uint32_t)rd32(g, MODELS + (uint32_t)type * 4);
-    x += rd32(g, hd + 0x28);
-    y += rd32(g, hd + 0x2C);
-    cull = rd32(g, hd + 0xC);
-    rad = rd32(g, hd);
+    x += rd32(g, hd + MODEL_DX);
+    y += rd32(g, hd + MODEL_DY);
+    cull = rd32(g, hd + MODEL_CULL);
+    rad = rd32(g, hd + MODEL_RADIUS);
     if (camz >= 0x400 && cull < 4)
       continue;
     if (type < 0)
@@ -909,7 +906,7 @@ void model_scene(struct sr *g,
     {
       sh = rd32(g, M_VIEW) & 0xFF;
       rad -= asr(rad, sh > 31 ? 31 : sh);
-      sl = rd32(g, hd + 0x10);
+      sl = rd32(g, hd + MODEL_FAR);
       x -= camx;
       wr32(g, S_RAW, x);
       x = iabs(x);
@@ -956,7 +953,7 @@ void model_scene(struct sr *g,
       depth = (int32_t)(0u - (uint32_t)depth);
     t = asr((int32_t)((uint32_t)iabs(rd32(g, hd + 0x24)) * (uint32_t)iabs(rd32(g, COS + (uint32_t)rd32(g, M_ANGLES)))), 12) +
         asr((int32_t)((uint32_t)iabs(rd32(g, hd + 0x1C)) *
-                      (uint32_t)iabs(rd32(g, COS + 0x5A0 + (uint32_t)rd32(g, M_ANGLES)))), 12);
+                      (uint32_t)iabs(rd32(g, COS + TURN / 4 + (uint32_t)rd32(g, M_ANGLES)))), 12);
     key = depth + iabs(t);
     if (camz <= 0 && cull == 5)
       continue;

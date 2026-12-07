@@ -7,6 +7,9 @@
 
 struct sr;
 
+/* R_END_TIMER and R_WRECK_TIMER hold this when not running. */
+#define TIMER_OFF 0xFF
+
 /* &6F77C: reset the world lists, move every car one step, then draw the
  * player's view into the next screen bank. The lap and timer logic between
  * frames is in race_run.

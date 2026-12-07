@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../src/addr.h"
 #include "../src/game.h"
 #include "../src/load.h"
 #include "../src/mem.h"
@@ -25,7 +26,7 @@ static void snap(struct sr *g, uint32_t *o)
 
   for (k = 0; k < 6; k++)
   {
-    car = (uint32_t)rd32(g, 0x6ECF0u + (uint32_t)k * 4);
+    car = (uint32_t)rd32(g, R_CARS + (uint32_t)k * 4);
     for (i = 0; i < WORDS; i++)
       o[k * WORDS + i] = (uint32_t)rd32(g, car + (uint32_t)i * 4);
   }
@@ -67,7 +68,7 @@ int main(int argc, char **argv)
     return 1;
   if (argc == 3)
     g->hz = atoi(argv[2]);
-  live = malloc(FRAMES * (size_t)g->hz / 10 * sizeof *live);
+  live = malloc(FRAMES * (size_t)g->hz / ORIG_HZ * sizeof *live);
   if (live == NULL)
     return 1;
   if (argc < 2 || argc > 3 || load_race(g, argv[1], 1, 1, 1) != 0)
@@ -80,12 +81,12 @@ int main(int argc, char **argv)
   game_setup(g, &d, GAME_RACE, 1, 1, 0);
   if (!race_start(g))
     return 1;
-  while (rd32(g, 0x6FCC8) != 0 && rd32(g, 0x70410) >= 0)
+  while (rd32(g, R_HAS_START) != 0 && rd32(g, R_START_SIGN) >= 0)
     race_loop(g);   /* the start sign, before the recording */
   seed = 12345;
-  for (f = 0; f < FRAMES * g->hz / 10; f++)
+  for (f = 0; f < FRAMES * g->hz / ORIG_HZ; f++)
   {
-    if (f % (25 * g->hz / 10) == 0)
+    if (f % (25 * g->hz / ORIG_HZ) == 0)
     {
       seed = seed * 1103515245 + 12345;
       g->race_input[0] = 4 | (seed >> 16 & 3) | (seed >> 20 & 8);
@@ -106,10 +107,10 @@ int main(int argc, char **argv)
   bad = compare(g, live, 0, n);
   race_loop(g);
   race_loop(g);
-  if (rd32(g, 0x75054) != 1)
+  if (rd32(g, R_FROZEN) != 1)
     bad++;      /* paused at the end */
   race_rewind(g);
-  wr32(g, 0x75054, 0);
+  wr32(g, R_FROZEN, 0);
   bad += compare(g, live, 1, n);
 
   snprintf(path, sizeof path, "%s/test_replay.video", getenv("TMPDIR") != NULL ? getenv("TMPDIR") : "/tmp");

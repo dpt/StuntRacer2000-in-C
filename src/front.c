@@ -330,17 +330,17 @@ static int map_key(struct sr *g, struct front *f, int key)
     go(f, PRACTICE);
     return FRONT_MENU;
   }
-  wk = rd32(g, A_56C40);
-  xk = rd32(g, A_56C44);
+  wk = rd32(g, FINE_GRID + GRID_X);
+  xk = rd32(g, FINE_GRID + GRID_Y);
   step = 2048 + 1024 * (f->map_zoom - 6);
-  lo_x = wk < rd32(g, A_59440) ? wk : rd32(g, A_59440); /* cl%: FNO */
-  lo_y = xk < rd32(g, A_59444) ? xk : rd32(g, A_59444); /* dl% */
-  hi_x = wk + rd32(g, A_59438) * 8192;   /* el%: FNP of Yk% and al% */
-  if (hi_x < wk + rd32(g, A_59438) * 16384)
-    hi_x = wk + rd32(g, A_59438) * 16384;
-  hi_y = xk + rd32(g, A_5943C) * 8192;   /* fl% */
-  if (hi_y < xk + rd32(g, A_5943C) * 16384)
-    hi_y = xk + rd32(g, A_5943C) * 16384;
+  lo_x = wk < rd32(g, COARSE_GRID + GRID_X) ? wk : rd32(g, COARSE_GRID + GRID_X); /* cl%: FNO */
+  lo_y = xk < rd32(g, COARSE_GRID + GRID_Y) ? xk : rd32(g, COARSE_GRID + GRID_Y); /* dl% */
+  hi_x = wk + rd32(g, COARSE_GRID + GRID_COLS) * 8192;   /* el%: FNP of Yk% and al% */
+  if (hi_x < wk + rd32(g, COARSE_GRID + GRID_COLS) * 16384)
+    hi_x = wk + rd32(g, COARSE_GRID + GRID_COLS) * 16384;
+  hi_y = xk + rd32(g, COARSE_GRID + GRID_ROWS) * 8192;   /* fl% */
+  if (hi_y < xk + rd32(g, COARSE_GRID + GRID_ROWS) * 16384)
+    hi_y = xk + rd32(g, COARSE_GRID + GRID_ROWS) * 16384;
   if (key == KEY_LEFT && f->map_x <= hi_x)
     f->map_x += step;
   else if (key == KEY_RIGHT && f->map_x >= lo_x)
@@ -1820,7 +1820,7 @@ static void small_glyph(struct sr *g, uint8_t *px, int x, int y, int ch)
   int      r;
   int      c;
 
-  glyph = A_71A54 + (uint32_t)ch * 32;
+  glyph = FONT_SMALL + (uint32_t)ch * 32;
   for (r = 0; r < 8; r++)
   {
     word = (uint32_t)rd32(g, glyph + (uint32_t)r * 4);
@@ -1886,7 +1886,7 @@ static void procoa(struct sr *g, uint8_t *px, int x, int y, int type, int to)
   for (i = 0; i < FRONT_W * FRONT_H / 2; i++)
     s[i] = (uint8_t)(px[2 * i] | px[2 * i + 1] << 4);
   y -= 40;
-  race_model(g, (uint32_t)((int)bank + (x >> 5) * 4 + 160 * ((1024 - y) >> 2)), type, (to << 4) % 5760, 1);
+  race_model(g, (uint32_t)((int)bank + (x >> 5) * 4 + 160 * ((1024 - y) >> 2)), type, (to << 4) % TURN, 1);
   for (i = 0; i < FRONT_W * FRONT_H / 2; i++)
   {
     px[2 * i] = s[i] & 15;
@@ -2195,7 +2195,7 @@ static void big(struct sr     *g,
 
   for (t = 0; t < n; t++)
   {
-    glyph = (uint32_t)rd32(g, A_73AB4 + (uint32_t)s[t] * 8);
+    glyph = (uint32_t)rd32(g, FONT_BIG + (uint32_t)s[t] * 8);
     left = (x / 8 + 16 * t) * 2;
     top = ((1023 - (y - 64)) >> 2) - 31;
     for (r = 0; r < 16; r++)
@@ -2862,7 +2862,7 @@ static void fnk(struct sr *g, char out[16], int32_t k)
   uint32_t at;
   int      i;
 
-  at = A_715D8 + (uint32_t)k * 16;
+  at = KIND_NAMES + (uint32_t)k * 16;
   for (i = 0; i < 15 && rd8(g, at + (uint32_t)i) > 47; i++)
     out[i] = (char)rd8(g, at + (uint32_t)i);
   out[i] = '\0';
@@ -3009,12 +3009,12 @@ static void map(struct sr *g, uint8_t *px, const struct front *f)
   }
   for (y = 0; y < 160; y++)
     for (x = 0; x < 129; x++)
-      *screen_at(g, win + (uint32_t)(y * 160 + x)) = 0xEE;
+      *screen_at(g, win + (uint32_t)(y * ARC_ROW + x)) = 0xEE;
   poly_window(g, win, 256, 159);
   world_map(g, 0, f->map_zoom, f->map_x, f->map_y, 0, 3);  /* F% = 0, G% as PROCda leaves it */
   for (y = 0; y < 160; y++)
   {
-    s = screen_at(g, win + (uint32_t)(y * 160));
+    s = screen_at(g, win + (uint32_t)(y * ARC_ROW));
     for (x = 0; x < 128; x++)
     {
       px[(78 + y) * FRONT_W + 32 + 2 * x] = s[x] & 15;
@@ -3091,14 +3091,14 @@ static void info(struct sr *g, uint8_t *px)
   /* FNG(TRUE): the computer cars' mean distance in miles */
   for (i = 0, slowest = -1, total = 0, miles = 0; i < 6; i++)
   {
-    if (slowest == -1 || slowest < rd32(g, A_7BCD8 + (uint32_t)i * 4))
-      slowest = rd32(g, A_7BCD8 + (uint32_t)i * 4);
-    total += rd32(g, A_7BCF0 + (uint32_t)i * 4);
-    miles += rd32(g, A_7BE1C + (uint32_t)i * 4);
+    if (slowest == -1 || slowest < rd32(g, D_QUAL_TIMES + (uint32_t)i * 4))
+      slowest = rd32(g, D_QUAL_TIMES + (uint32_t)i * 4);
+    total += rd32(g, D_RACE_TIMES + (uint32_t)i * 4);
+    miles += rd32(g, D_DISTANCES + (uint32_t)i * 4);
   }
   miles /= 600;
   laps = rd8(g, TRAILER + 13);
-  text_at(g, value[0], sizeof value[0], A_6E05C + (uint32_t)rd8(g, TRAILER + 4) * 16);  /* FN_: Yp% */
+  text_at(g, value[0], sizeof value[0], TERRAIN_NAMES + (uint32_t)rd8(g, TRAILER + 4) * 16);  /* FN_: Yp% */
   snprintf(value[1], sizeof value[1], "%d", laps);
   decimals(text, sizeof text, laps > 0 ? miles / laps : 0);
   snprintf(value[2], sizeof value[2], "%s M", text);

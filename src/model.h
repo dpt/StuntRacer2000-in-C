@@ -7,6 +7,25 @@
 
 struct sr;
 
+/* Model header offsets (bytes). */
+enum
+{
+  MODEL_RADIUS = 0x00,  /* half the side of the box the model must be in to be drawn */
+  MODEL_NFACES = 0x04,  /* face count - 1 */
+  MODEL_NVERT = 0x08, /* vertex count - 1 */
+  MODEL_CULL = 0x0C,  /* cull mode: 0 or 3 draw both sides */
+  MODEL_FAR = 0x10, /* far threshold (negative) */
+  MODEL_HIT = 0x14, /* the collision handler's Code address */
+  MODEL_NEAR = 0x18,  /* near plane */
+  MODEL_FACES = 0x20,
+  MODEL_DX = 0x28,  /* +28, +2C: x and y offset */
+  MODEL_DY = 0x2C,
+  MODEL_VERTS = 0x30  /* vertices: x, y, z words */
+};
+
+/* The height (z) of vertex i. */
+#define MODEL_VZ(i) (MODEL_VERTS + 12u * (i) + 8u)
+
 /* &25530: build the view matrix at &25594 from the angles at &255C4-&255CC. */
 void model_matrix(struct sr *g);
 

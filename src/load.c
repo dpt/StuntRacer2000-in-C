@@ -28,7 +28,7 @@ static const struct
 /* What PROCq and its callers set for a one-player race, slot 4 the player. */
 static const uint32_t setting[][2] =
 {
-  { A_7499C, 0x1FEC000 }, /* the screen base (OS_ReadVduVariables) */
+  { SCREEN_START, 0x1FEC000 }, /* the screen base (OS_ReadVduVariables) */
   { R_P1, 4 },   /* player 1's slot */
   { R_P2, 0xFF },  /* no player 2 */
   { R_PLAYERS, 1 },   /* players */
@@ -36,14 +36,14 @@ static const uint32_t setting[][2] =
   { D_SLOT1, 4 },   /* copies kept with the recording */
   { D_VIEW, 4 },
   { R_LIVE, 2 },   /* a live race */
-  { A_6F73C, 2 },
-  { A_70BE8, 1 },   /* !xk%: computer cars race */
+  { R_BANK_MODE, 2 },
+  { R_RANKED, 1 },   /* !xk%: computer cars race */
   { MESSAGES_PTR, MESSAGES }, /* the Messages file */
   { A_6FCA8, 7 },   /* the screen mode's palette entries */
   { A_6FC40, 1 },
   { A_6FC4C, 1 },
   { A_74928, 7 },
-  { A_710E4, 1 },
+  { R_ENGINE_SOUND, 1 },
 };
 
 /* Unpack dir/name, trying the host file type suffixes, to dst (cap bytes).
@@ -192,14 +192,14 @@ void load_cars(struct sr *g)
 
   for (j = 0; j < 24; j += 4)
   {
-    wr32(g, A_6FB54 + j, rd32(g, A_7BD14 + j));
-    wr32(g, A_6FB6C + j, rd32(g, A_7BD2C + j));
-    wr32(g, A_6FB84 + j, rd32(g, A_7BD5C + j));
-    wr32(g, A_6FB9C + j, rd32(g, A_7BD44 + j));
-    wr32(g, A_6FBB4 + j, rd32(g, A_7BD74 + j));
-    wr32(g, A_6FBCC + j, rd32(g, A_7BD8C + j));
-    wr32(g, A_6FBE4 + j, rd32(g, A_7BDA4 + j));
-    wr32(g, A_6FBFC + j, rd32(g, A_7BDBC + j));
+    wr32(g, R_GRIP + j, rd32(g, D_GRIP + j));
+    wr32(g, R_ENGINE + j, rd32(g, D_ENGINE + j));
+    wr32(g, R_TURBO + j, rd32(g, D_TURBO + j));
+    wr32(g, R_NITRO + j, rd32(g, D_NITRO + j));
+    wr32(g, R_GEARS + j, rd32(g, D_GEARS + j));
+    wr32(g, R_GEARS + 24 + j, rd32(g, D_GEARS + 24 + j));
+    wr32(g, R_GEARS + 48 + j, rd32(g, D_GEARS + 48 + j));
+    wr32(g, R_GEARS + 72 + j, rd32(g, D_GEARS + 72 + j));
   }
 }
 
@@ -225,7 +225,7 @@ int load_race(struct sr  *g,
     return -1;
   renamed = rd8(g, TRAILER + 16) != series || rd8(g, TRAILER + 17) != league || rd8(g, TRAILER + 18) != track;
   snprintf(file, sizeof file, "Tracks-S%d/Rec%d%d", series, league, track);
-  if (league != 9 && load_file(g, dir, file, A_75CCC) != 0)  /* Killer's have none */
+  if (league != 9 && load_file(g, dir, file, D_STREAMS) != 0)  /* Killer's have none */
     return -1;
   /* FNj(FALSE) (line 6980): the Rec file's own, !ed%, !fd% and !gd%.
    * ponytail: a video's track load checks it too, where the original
@@ -236,13 +236,13 @@ int load_race(struct sr  *g,
   race_rescale(g);  /* the computer cars' streams, 10 Hz, to the race's rate */
 
   /* FNi: the track's settings from its trailer */
-  wr32(g, A_249B0, rd32(g, TRAILER));   /* objects before the cars' */
-  wr32(g, A_710EC, rd32(g, TRAILER + 8)); /* animation speed */
+  wr32(g, S_COUNT_START, rd32(g, TRAILER));   /* objects before the cars' */
+  wr32(g, R_ANIM_SPEED, rd32(g, TRAILER + 8)); /* animation speed */
   wr32(g, A_6FCA0, rd8(g, TRAILER + 12));
-  wr32(g, A_70260, rd8(g, TRAILER + 13));
-  wr32(g, A_5ACC4, rd8(g, TRAILER + 4));  /* PROCq: !Ca% = ?Ma% */
+  wr32(g, R_TRACK_LAPS, rd8(g, TRAILER + 13));
+  wr32(g, G_TERRAIN, rd8(g, TRAILER + 4));  /* PROCq: !Ca% = ?Ma% */
   for (j = 0; j < 20; j += 4)   /* the checkpoint order */
-    wr32(g, A_6FB34 + j, rd32(g, TRAILER + 64 + j));
+    wr32(g, R_CHECKPOINTS + j, rd32(g, TRAILER + 64 + j));
   load_cars(g);
   for (i = 0; i < sizeof setting / sizeof setting[0]; i++)
     wr32(g, setting[i][0], (int32_t)setting[i][1]);
@@ -255,7 +255,7 @@ int load_race(struct sr  *g,
   for (s = 0; s < 6; s++)
   {
     snprintf(driver, sizeof driver, s == 4 ? "PLAYER" : "DRIVER %u", (unsigned)s + 1);
-    load_name(g, A_70B88 + s * 16, driver);
+    load_name(g, R_NAMES + s * 16, driver);
   }
   return renamed ? -2 : 0;
 }

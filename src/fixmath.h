@@ -20,6 +20,14 @@ static inline int32_t iabs(int32_t v)
   return v < 0 ? (int32_t)(0u - (uint32_t)v) : v;
 }
 
+/* ----- angles ----- */
+
+/* An angle is a byte offset into the sine table (addr.h's SIN), TURN a full
+ * turn; a car's angles (+&58..+&60) hold it << 10.
+ */
+#define TURN 0x1680
+#define CAR_TURN 0x5A0000
+
 /* ----- the race step rate ----- */
 
 /* The original steps a race 10 times a second and every rate in the car and

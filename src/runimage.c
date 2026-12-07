@@ -24,6 +24,7 @@
 #include <strings.h>
 #endif
 
+#include "car.h"
 #include "fixmath.h"
 #include "front.h"
 #include "game.h"
@@ -813,7 +814,7 @@ static void paint(struct runimage *p,
   const uint8_t *src;
   int            i;
 
-  src = screen_at(p->g, (uint32_t)rd32(p->g, SCREEN_BASE) + (uint32_t)rd32(p->g, BANK) * 0xA000);
+  src = screen_at(p->g, (uint32_t)rd32(p->g, SCREEN_BASE) + (uint32_t)rd32(p->g, BANK) * ARC_BANK);
   for (i = 0; i < W * H / 2; i++)
   {
     p->px[2 * i] = p->pal[menu != NULL ? menu[2 * i] & 15 : src[i] & 15];
@@ -1043,7 +1044,7 @@ static void detail(struct sr *g, int na, int oa)
   static const int32_t level[4] = { 31, 30, 2, 1 };
 
   wr32(g, S_VIEW_SRC, level[na]);
-  wr32(g, A_6E9F4, (1 - oa) * 10);
+  wr32(g, R_MODEL_BASE, (1 - oa) * 10);
 }
 
 /* A file's date as OS_ConvertStandardDateAndTime gives it. */
@@ -1189,8 +1190,8 @@ static int attract_step(struct runimage *p)
   {
     slot = (p->attract_frames / n & 1) == 1 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
     car = (uint32_t)rd32(g, R_CARS + (uint32_t)slot * 4);
-    v = (rd32(g, car + 0x18) + 1) % 4;
-    wr32(g, car + 0x18, v == 1 ? 2 : v);
+    v = (rd32(g, car + CAR_VIEW) + 1) % 4;
+    wr32(g, car + CAR_VIEW, v == 1 ? 2 : v);
   }
   p->attract_frames++;
   /* at the end of the recording, from the start again */
@@ -1215,8 +1216,8 @@ static int start(struct runimage *p, const struct front *f)
    */
   procfb(p);  /* line 10500 */
   base = f->drive_music ? 4 : 0;
-  wr32(g, A_70D8C, base);
-  wr32(g, A_5ACDC, base);
+  wr32(g, R_CHANNEL, base);
+  wr32(g, G_CHANNEL, base);
   lock(p);
   snd_attach(g, base + 1, "Engine");
   snd_attach(g, base + 3, "Engine");
@@ -1238,7 +1239,7 @@ static int start(struct runimage *p, const struct front *f)
    * VDU's bank), not what the front end left on the shown one (View Track's
    * plan)
    */
-  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + 0xA000), 0xA000);
+  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + ARC_BANK), ARC_BANK);
   unlock(p);
   return ok;
 }
@@ -1264,17 +1265,17 @@ static void browse_begin(struct runimage *p, int league, int track)
   procfb(p);        /* line 13140 */
   cam = grid_car(g, 6);
   detail(g, p->f.detail, 1); /* !rk% = 0 */
-  wr32(g, A_6FC5C, 1);
+  wr32(g, R_SCENE_ONLY, 1);
   race_start(g);
-  wr32(g, A_6FC5C, 0);
+  wr32(g, R_SCENE_ONLY, 0);
   wr32(g, SCREEN_BASE, rd32(g, (uint32_t)rd32(g, A_703EC))); /* the screen, as a race leaves it */
-  wr32(g, cam + 0x38, 130 * 16);
-  wr32(g, cam + 0x3C, 120);
+  wr32(g, cam + CAR_CAM, 130 * 16);
+  wr32(g, cam + CAR_CAM + 4, 120);
   for (i = 0; i <= 6; i++)
     wr32(g, grid_car(g, i) + 0xF0, 3);
   b->slot = b->player;
-  wr32(g, cam + 0x64, rd32(g, grid_car(g, b->slot) + 0x64));
-  wr32(g, cam + 0x68, rd32(g, grid_car(g, b->slot) + 0x68));
+  wr32(g, cam + CAR_X, rd32(g, grid_car(g, b->slot) + CAR_X));
+  wr32(g, cam + CAR_Y, rd32(g, grid_car(g, b->slot) + CAR_Y));
   b->league = league;
   b->track = track;
   b->step = -1;
@@ -1314,9 +1315,9 @@ static void backdrop_begin(struct runimage *p)
   g = p->g;
   procfb(p);  /* line 13140 */
   detail(g, p->f.detail, 1);
-  wr32(g, A_6FC5C, 1); /* !Qk% = 1: CALL od% */
+  wr32(g, R_SCENE_ONLY, 1); /* !Qk% = 1: CALL od% */
   race_start(g);
-  wr32(g, A_6FC5C, 0);
+  wr32(g, R_SCENE_ONLY, 0);
   wr32(g, SCREEN_BASE, rd32(g, (uint32_t)rd32(g, A_703EC)));
   for (i = 0; i <= 6; i++)
     wr32(g, grid_car(g, i) + 0xF0, 3);
@@ -1372,8 +1373,8 @@ static void backdrop_frame(struct runimage *p)
     p->backdrop.step = pos > 0 ? ((pos + 15) >> 4) + 1 : 0;
   }
   cam = grid_car(g, 0);
-  wr32(g, cam + 0xF0, 3 + pos);
-  wr32(g, cam + 0x3C, 200 + pos);
+  wr32(g, cam + CAR_ZOOM, 3 + pos);
+  wr32(g, cam + CAR_CAM + 4, 200 + pos);
   race_view(g, cam);
   if (p->backdrop.step-- == 0 && !p->f.fast && !p->backdrop.still)
     click(p, "Finished", -15, 5376);
@@ -1404,11 +1405,11 @@ static void browse_fly(struct runimage *p, int to)
   cam = grid_car(g, 6);
   from = grid_car(g, b->slot);
   dest = grid_car(g, to);
-  dz = (rd32(g, dest + 0x68) - rd32(g, from + 0x68)) / (double)FLIGHT;
-  dx = (rd32(g, dest + 0x64) - rd32(g, from + 0x64)) / (double)FLIGHT;
-  z = rd32(g, from + 0x68);
-  x = rd32(g, from + 0x64);
-  t = rd32(g, cam + 0x38);
+  dz = (rd32(g, dest + CAR_Y) - rd32(g, from + CAR_Y)) / (double)FLIGHT;
+  dx = (rd32(g, dest + CAR_X) - rd32(g, from + CAR_X)) / (double)FLIGHT;
+  z = rd32(g, from + CAR_Y);
+  x = rd32(g, from + CAR_X);
+  t = rd32(g, cam + CAR_CAM);
   ea = t;
   for (n = 1; n <= FLIGHT; n++)
   {
@@ -1425,11 +1426,11 @@ static void browse_fly(struct runimage *p, int to)
     else
     {
       e[0] = ea;
-      e[1] = rd32(g, dest + 0x64);
-      e[2] = rd32(g, dest + 0x68);
+      e[1] = rd32(g, dest + CAR_X);
+      e[2] = rd32(g, dest + CAR_Y);
       e[4] = 3;
     }
-    t = (t + 240) % 5760;
+    t = (t + 240) % TURN;
     x += dx;
     z += dz;
   }
@@ -1449,11 +1450,11 @@ static void browse_frame(struct runimage *p)
   b = &p->browse;
   cam = grid_car(g, 6);
   e = b->path[b->step];
-  wr32(g, cam + 0x38, e[0]);
-  wr32(g, cam + 0x64, e[1]);
-  wr32(g, cam + 0x68, e[2]);
-  wr32(g, cam + 0x3C, e[3]);
-  wr32(g, cam + 0xF0, e[4]);
+  wr32(g, cam + CAR_CAM, e[0]);
+  wr32(g, cam + CAR_X, e[1]);
+  wr32(g, cam + CAR_Y, e[2]);
+  wr32(g, cam + CAR_CAM + 4, e[3]);
+  wr32(g, cam + CAR_ZOOM, e[4]);
   race_view(g, cam);
   if (++b->step == FLIGHT)
   {
@@ -1485,11 +1486,11 @@ static void browse_info(struct runimage *p, int open)
   {
     for (i = 0; i < 4; i++)   /* PROChb */
       b->saved[i] = rd32(g, cam + field[i]);
-    x = rd8(g, A_5A85B) == 0 ? -256000 * 15 : rd8(g, A_5A85B) == 2 ? 256000 * 15 : 0;
-    wr32(g, cam + 0x38, 0);
-    wr32(g, cam + 0x64, x);
-    wr32(g, cam + 0x68, 0);
-    wr32(g, cam + 0x3C, 120);
+    x = rd8(g, TRAILER + 15) == 0 ? -256000 * 15 : rd8(g, TRAILER + 15) == 2 ? 256000 * 15 : 0;
+    wr32(g, cam + CAR_CAM, 0);
+    wr32(g, cam + CAR_X, x);
+    wr32(g, cam + CAR_Y, 0);
+    wr32(g, cam + CAR_CAM + 4, 120);
   }
   else
   {
@@ -2213,7 +2214,7 @@ static int run(struct runimage *p)
 
       ed = p->browse.slot == p->browse.player2 ? &f->other : &f->d;
       ep = p->browse.slot == p->browse.player2 ? p->browse.slot : p->browse.player;
-      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
       for (i = 0; i < W * H / 2; i++)
       {
         menu[2 * i] = scr[i] & 15;
@@ -2238,7 +2239,7 @@ static int run(struct runimage *p)
     }
     else if (racing && panel && ticks(p) - panel_at < 5000)
     {
-      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
       for (i = 0; i < W * H / 2; i++)
       {
         menu[2 * i] = scr[i] & 15;
@@ -2294,7 +2295,7 @@ static int run(struct runimage *p)
         front_results(f);
         /* PROCDa's wb% when every lap was finished (lines 4580 and 4740) */
         p->wb_next = f->kind == GAME_RACE && rd32(g, R_LAPS) >= rd8(g, TRAILER + 13) &&
-                     (!f->two || rd32(g, A_6FC34) >= rd8(g, TRAILER + 13));
+                     (!f->two || rd32(g, R_LAPS + 4) >= rd8(g, TRAILER + 13));
         story = front_story(f);
         story_at = 0;
         if (story)
@@ -2364,7 +2365,7 @@ static int run(struct runimage *p)
           unlock(p);
         }
         /* PROCa's outline in colour 9 round the text, then the view */
-        scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+        scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
         for (i = 0; i < W * H; i++)
           text[i] = menu[i] != FRONT_CLEAR;
         for (i = 0; i < W * H; i++)
