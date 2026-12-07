@@ -29,6 +29,7 @@ struct sr
   uint8_t      key_state[256];         /* keys down, by internal key number */
   int32_t      race_input[2];          /* the players' control bits */
   int          dither;                 /* 1 to lock polygon dither to the window's rows (poly.c's fill), 0 as the original */
+  int          thin;                   /* 1 to draw a pixel for a polygon's zero-width rows (poly.c's fill), 0 as the original */
   uint8_t      names[17 * 6 * 16];     /* the computer drivers' names */
   char         name[16];               /* game_ai_name's and name_at's result */
   uint8_t      text[256][8];           /* Code.SRText's characters (load_text) */

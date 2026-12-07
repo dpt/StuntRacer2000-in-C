@@ -321,6 +321,11 @@ tops differ in parity don't join, and a face's pattern flips as its top moves.
 The port's `SR_DITHER` (on unless 0) starts odd-topped polygons swapped
 instead, fixing the pattern to the window's rows.
 
+A polygon row from x to x + w fills w + 1 pixels, except that w = 0 fills none.
+A face under two pixels wide, such as a distant checkpoint pole, so flickers
+between nothing and two pixels as its projected edges round. The port's
+`SR_THIN` (on unless 0) fills one pixel for such rows.
+
 `&C6B0` (R0 = points, R1 = colour, R2 = count 2–8) moves the points by half the
 window in place, copies the first point after the last, walks each edge into
 the (left, right) table at `&B824` and fills the rows with unrolled span

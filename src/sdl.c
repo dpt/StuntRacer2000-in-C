@@ -499,6 +499,8 @@ int main(int argc, char **argv)
   h.shot_at = env != NULL ? atoi(env) : -1;
   env = getenv("SR_DITHER");
   h.dither = env == NULL || atoi(env) != 0;  /* unset: on; 0 for the original's */
+  env = getenv("SR_THIN");
+  h.thin = env == NULL || atoi(env) != 0;    /* unset: on; 0 for the original's */
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;

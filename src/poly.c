@@ -281,7 +281,14 @@ static void fill(struct sr *g)
       l = r;
       r = t;
     }
-    poly_span(g, row, l, r - l, pat, (pat >> 4 | pat << 4) & 0xFF);
+    /* Port option: a span of width 0 draws nothing, so a polygon under two
+     * pixels wide (a distant checkpoint pole) flickers between none and two
+     * as its edges round. g->thin draws one pixel instead.
+     */
+    if (g->thin && l == r)
+      put_nibble(g, row, l, l & 1 ? pat >> 4 : pat & 0xF);
+    else
+      poly_span(g, row, l, r - l, pat, (pat >> 4 | pat << 4) & 0xFF);
     if (--rows < 0)
       break;
     pat = (pat >> 4 | pat << 4) & 0xFF;
