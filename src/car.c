@@ -15,6 +15,8 @@
 #define F(o) rd32(g, car + (o))
 #define S(o, v) wr32(g, car + (o), (v))
 
+#define CAM_PITCH_MAX 0x520 /* the camera's highest pitch, a table offset (82 degrees) */
+
 
 static int32_t shl(int32_t v, int n)
 {
@@ -362,8 +364,8 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
       if (g->key_state[lr != 1 ? 0x39 : 0x25])
       {
         r4 += 0x50;
-        if (r4 > 0x520)
-          r4 = 0x520;
+        if (r4 > CAM_PITCH_MAX)
+          r4 = CAM_PITCH_MAX;
       }
     }
   }
@@ -392,8 +394,8 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
   r4 += sb;
   if (r4 < 0)
     r4 = 0;
-  if (r4 > 0x520)
-    r4 = 0x520;
+  if (r4 > CAM_PITCH_MAX)
+    r4 = CAM_PITCH_MAX;
   r8 = sin_at(g, (uint32_t)r4);
   fp = cos_at(g, (uint32_t)r4);
   r6 = m12(fp, sin_at(g, (uint32_t)r3));
@@ -543,8 +545,8 @@ static void controls(struct sr *g, uint32_t car)
       if (r1 & 0x10)
       {
         ip = F(CAR_NITRO) + (F(CAR_FREE) == 0 ? 4 : 3);
-        S(CAR_NITRO, ip > 0x1400 ? 0x1400 : ip);
-        if (ip <= 0x1400)
+        S(CAR_NITRO, ip > NITRO_FULL ? NITRO_FULL : ip);
+        if (ip <= NITRO_FULL)
         {
           S(CAR_ENGINE, F(CAR_ENGINE) - 3);
           lr += 0x1000;
@@ -570,7 +572,7 @@ static void controls(struct sr *g, uint32_t car)
       if (r1 & 0x10)
       {
         ip = F(CAR_NITRO) + 4;
-        if (ip <= 0x1400)
+        if (ip <= NITRO_FULL)
         {
           S(CAR_NITRO, ip);
           S(CAR_ENGINE, F(CAR_ENGINE) - 2);
@@ -732,7 +734,7 @@ L5C3EC:
   if (F(CAR_FREE) == 0)
   {
     for (i = 0; i < 3; i++)
-      if (rd32(g, P_LEFT + (uint32_t)i * 8) <= -50)
+      if (rd32(g, P_LEFT + (uint32_t)i * 8) <= SURF_LIFT)
         wr32(g, P_LEFT + (uint32_t)i * 8, 0);
   }
   switch (rd32(g, G_TYPE))
@@ -1067,7 +1069,7 @@ static void collide(struct sr *g, uint32_t car)
   r4 = F(CAR_SURFACE);   /* &5C868 */
   lr = (r4 == SURF_BANK_EDGE || r4 == SURF_BANK || r4 == SURF_JUMP - 1) ? 0x40000 : 0x100000;
   lr += shl(iabs(F(CAR_SPEED)), 3);
-  if (F(CAR_FREE) == 0 || F(CAR_SURFACE) == -50)
+  if (F(CAR_FREE) == 0 || F(CAR_SURFACE) == SURF_LIFT)
     lr = 0x200000;
   if (lr > 0x200000)
     lr = 0x200000;
@@ -1130,7 +1132,7 @@ L5CA1C:       /* hit a wall: bounce back to last frame's position */
   }
   if (r2 >= 0x64000)
     bump(g, car);
-  if (r4 == -51 && F(CAR_Z) <= -0x200000 && F(CAR_Z) >= -0x1F00000)
+  if (r4 == SURF_SQUARE && F(CAR_Z) <= -0x200000 && F(CAR_Z) >= -0x1F00000)
     bump(g, car);
   S(CAR_PITCH, 0);
   S(CAR_ROLL, 0);
@@ -1250,8 +1252,8 @@ static void draw(struct sr *g, uint32_t car)
       r8 += F(CAR_CAM_PITCH);
       if (r8 < 0)
         r8 = 0;
-      if (r8 > 0x520)
-        r8 = 0x520;
+      if (r8 > CAM_PITCH_MAX)
+        r8 = CAM_PITCH_MAX;
     }
     if (ip <= 0x400 && ip > -100)
       ip = -101;

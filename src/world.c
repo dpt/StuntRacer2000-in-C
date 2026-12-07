@@ -362,7 +362,7 @@ static struct hit handler(struct sr *g,
   case 0x28660:
     return h_slope(g, x, y, 0x1000, SURF_ROAD, model + MODEL_VZ(6), model + MODEL_VZ(4), 13);
   case 0x286A4:
-    return h_slope(g, x, y, 0x1000, -50, model + MODEL_VZ(6), model + MODEL_VZ(4), 13);
+    return h_slope(g, x, y, 0x1000, SURF_LIFT, model + MODEL_VZ(6), model + MODEL_VZ(4), 13);
   case 0x285D8:
     return h_slope_down(g, x, y, model + MODEL_VZ(0), model + MODEL_VZ(3));
   case 0x2861C:
@@ -644,7 +644,7 @@ static struct hit handler(struct sr *g,
   case 0x2B1E4:
     return h_box(g, x, y, addr - 0x10, SURF_BOX);
   case 0x2B09C:
-    return h_box(g, x, y, addr - 0x10, -51);
+    return h_box(g, x, y, addr - 0x10, SURF_SQUARE);
   case 0x2B404:   /* Killer's boxes */
     return h_box(g, x, y, addr - 0x10, -11);
   case 0x2B458:

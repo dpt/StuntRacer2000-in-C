@@ -15,8 +15,7 @@ struct sr;
  * the model table at &2B8CC and the pieces in docs/srdesign.md (the numbers
  * in brackets). -11 and -12 are the bouncy maze blocks (280, 281), which
  * bounce along one axis each; they, SURF_BOX and SURF_HAMMER are walls.
- * -50 is the lift (168) and type 175, -51 the big square (233); a car with
- * CAR_FREE clear sees both as road.
+ * A car with CAR_FREE clear sees SURF_LIFT and SURF_SQUARE as road.
  */
 enum
 {
@@ -36,7 +35,9 @@ enum
   SURF_JUMP_LAST  = -17,
   SURF_RESET      = -18, /* -18 to -28: the reset tiles (counters 132-142) */
   SURF_BUMP       = -29, /* bumps (46, 47) */
-  SURF_BANK_EDGE  = -30  /* banked transitions and straights (38-45, 197-200) */
+  SURF_BANK_EDGE  = -30, /* banked transitions and straights (38-45, 197-200) */
+  SURF_LIFT       = -50, /* the lift (168) and type 175 */
+  SURF_SQUARE     = -51  /* the big square (233) */
 };
 
 void world_probe(struct sr *g, int32_t x, int32_t y, int32_t z);

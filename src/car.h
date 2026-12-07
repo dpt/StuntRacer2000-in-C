@@ -19,6 +19,8 @@ struct sr;
 #define SPARK_V 12u
 #define SPARK_LIFE 0x18u
 
+#define NITRO_FULL 0x1400 /* CAR_NITRO when the nitro is all used */
+
 /* Car record offsets (bytes). Words unless noted. */
 enum
 {
@@ -45,7 +47,7 @@ enum
   CAR_VY = 0x80,
   CAR_VZ = 0x84,
   CAR_AIR = 0x88,   /* 1 when airborne */
-  CAR_NITRO = 0x8C, /* nitro used, &1400 = all; the dashboard's bar shows what is left */
+  CAR_NITRO = 0x8C, /* nitro used, NITRO_FULL = all; the dashboard's bar shows what is left */
   CAR_SKID = 0x90,  /* how hard the car slides, for the engine sound */
   CAR_LEAN = 0x94,  /* steering times speed, added to the roll when drawn */
   CAR_ACCEL = 0x98, /* acceleration over a frame, taken off the pitch when drawn */
