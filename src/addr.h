@@ -313,9 +313,9 @@
 #define A_7041C 0x7041Cu
 #define R_GATE_SOUND 0x70420u  /* each player's checkpoint passed this frame, to sound */
 #define A_70458 0x70458u
-#define A_7045C 0x7045Cu
-#define A_70460 0x70460u
-#define A_70464 0x70464u
+#define H_LIVES_AT 0x7045Cu  /* where two-digit lives are drawn */
+#define H_LIVES_TENS 0x70460u  /* two-digit lives' tens */
+#define H_LIVES_UNITS 0x70464u  /* two-digit lives' units */
 #define R_TAG 0x7046Cu  /* 1 in the tag game (serial link) */
 #define R_SHOW_LAPS 0x708DCu  /* 1 when the dashboard shows the laps left and position */
 #define R_LAST_RESET 0x708E0u  /* Killer: each player's last reset tile */
@@ -396,7 +396,7 @@
 #define A_715D8 0x715D8u
 #define A_74928 0x74928u
 #define A_7499C 0x7499Cu
-#define A_75CCC 0x75CCCu  /* the recording's streams, STREAM_SIZE bytes per car slot */
+#define D_STREAMS 0x75CCCu  /* the recording's streams, STREAM_SIZE bytes per car slot */
 #define STREAM_SIZE 0x1000u
 
 /* ----- module load addresses ----- */

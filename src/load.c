@@ -224,7 +224,7 @@ int load_race(struct sr  *g,
     return -1;
   renamed = rd8(g, TRAILER + 16) != series || rd8(g, TRAILER + 17) != league || rd8(g, TRAILER + 18) != track;
   snprintf(file, sizeof file, "Tracks-S%d/Rec%d%d", series, league, track);
-  if (league != 9 && load_file(g, dir, file, A_75CCC) != 0)  /* Killer's have none */
+  if (league != 9 && load_file(g, dir, file, D_STREAMS) != 0)  /* Killer's have none */
     return -1;
   /* FNj(FALSE) (line 6980): the Rec file's own, !ed%, !fd% and !gd%.
    * ponytail: a video's track load checks it too, where the original

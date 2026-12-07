@@ -112,12 +112,12 @@ static void lives(struct sr *g, int p, uint32_t at)
   n = rd32(g, n_at);
   if (n >= 10)      /* &70498 */
   {
-    wr32(g, A_7045C, (int32_t)at);
-    wr32(g, A_70460, n / 10);
-    wr32(g, A_70464, n % 10);
-    text(g, at, A_70460, 1);
+    wr32(g, H_LIVES_AT, (int32_t)at);
+    wr32(g, H_LIVES_TENS, n / 10);
+    wr32(g, H_LIVES_UNITS, n % 10);
+    text(g, at, H_LIVES_TENS, 1);
     at += 8;
-    s = A_70464;
+    s = H_LIVES_UNITS;
   }
   wr32(g, A_70458, (int32_t)at);
   text(g, at, s, 1);
