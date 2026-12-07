@@ -511,14 +511,14 @@ static void controls(struct sr *g, uint32_t car)
   fp = 0x41000 - sb;
   if (fp < 0)
     fp = 0;
-  if (F(CAR_SURFACE) != -8 && (r1 & 2))
+  if (F(CAR_SURFACE) != SURF_LOOP_TOP && (r1 & 2))
   {
     r8 = r8 - asr(lr, 4) - 0x100 - asr(fp, 7);
     if (r8 >= 0)
       r8 = 0;
     S(0xA4, F(0xA4) - 3);
   }
-  ip = F(CAR_SURFACE) != -8 ? 1 : 2;
+  ip = F(CAR_SURFACE) != SURF_LOOP_TOP ? 1 : 2;
   if (r1 & ip)
   {
     r8 = r8 + asr(lr, 4) + 0x100 + asr(fp, 7);
@@ -609,9 +609,9 @@ L5BE18:
     sl = sb;
   }
   sb -= asr(sb, 7);
-  if (F(CAR_SURFACE) == -5)
+  if (F(CAR_SURFACE) == SURF_GATE_X2)
     sb += sb >= 0 ? 0x2800 : -0x2800;
-  if (sb >= 0xA000 && F(CAR_SURFACE) == -6)
+  if (sb >= 0xA000 && F(CAR_SURFACE) == SURF_GATE_HALF)
     sb -= 0x2800;
   S(CAR_LEAN, asr(r8, 2) * asr(sb, 2));
   if (r8 > 0)
@@ -638,7 +638,7 @@ L5BE18:
     S(CAR_BUMPED, fp);
   wr32(g, G_LOOP, -1);
   fp = F(CAR_SURFACE);
-  if ((fp == -10 || fp == -8) && F(CAR_AIR) != 1)
+  if ((fp == SURF_LOOP || fp == SURF_LOOP_TOP) && F(CAR_AIR) != 1)
   {
     sb = shl(iabs(sb), 2);
     if (iabs(r3 - CAR_TURN / 4) < sb || iabs(r3 - CAR_TURN * 3 / 4) <= sb)
@@ -652,7 +652,7 @@ static void surface_angles(struct sr *g, uint32_t car)
   int32_t r1;
 
   r1 = car_angle(g, asr(rd32(g, P_LEFT + 4) + rd32(g, P_RIGHT + 4), 1) - rd32(g, P_CENTRE + 4), 0x64, 0x5CECC);
-  if (rd32(g, P_CENTRE) == -8)
+  if (rd32(g, P_CENTRE) == SURF_LOOP_TOP)
   {
     if (r1 > TURN * 3 / 4)
       r1 = r1 - TURN * 3 / 4 + TURN / 4;
@@ -664,9 +664,9 @@ static void surface_angles(struct sr *g, uint32_t car)
   S(CAR_ROLL, shl(r1, 10));
 }
 
-static int in_water(int32_t t)
+static int is_jump(int32_t t)
 {
-  return t > -18 && t < -13;
+  return t <= SURF_JUMP && t >= SURF_JUMP_LAST;
 }
 
 /* &5C3E4..&5C64C: probe the ground under the car centre and two wheels. */
@@ -709,13 +709,13 @@ L5C3EC:
   wr32(g, G_PROBE + 32, r2);
   world_probe(g, r0, r1, r2);
   t = rd32(g, PROBE_TYPE);
-  if (t == -8 && rd32(g, G_RETRY) == 0 && F(CAR_SURFACE) == -10 && F(CAR_VZ) <= 0)
+  if (t == SURF_LOOP_TOP && rd32(g, G_RETRY) == 0 && F(CAR_SURFACE) == SURF_LOOP && F(CAR_VZ) <= 0)
   {
     S(CAR_Y, F(CAR_LAST_Y));
     wr32(g, G_RETRY, G_RETRY); /* STR PC */
     goto L5C3EC;
   }
-  if (t == -10 && rd32(g, G_RETRY) == 0 && F(CAR_SURFACE) == -8 && F(CAR_VZ) >= 0)
+  if (t == SURF_LOOP && rd32(g, G_RETRY) == 0 && F(CAR_SURFACE) == SURF_LOOP_TOP && F(CAR_VZ) >= 0)
   {
     S(CAR_Y, F(CAR_LAST_Y));
     wr32(g, G_RETRY, 0x5C544);
@@ -798,7 +798,7 @@ static void move(struct sr *g, uint32_t car)
         r2 = -r2;
       S(CAR_PITCH, wrap(r1 + r2));
       r2 = F(CAR_SURFACE);
-      if (r2 == -1)
+      if (r2 == SURF_BANK)
       {
         r2 = 0;
         S(CAR_ROLL_RATE, 0);
@@ -832,13 +832,13 @@ L5C140:
     r7 = asr(r8 * sl, 9) + shl(sl, 2);
     r7 += asr(r7 * lr, 9);
     sl = F(CAR_SURFACE);
-    if (sl == 1)
+    if (sl == SURF_NONE)
       r7 = asr(r7, 2);
-    if (sl == -1)
+    if (sl == SURF_BANK)
       r7 = shl(r7, 3);
-    if (sl == -2)
+    if (sl == SURF_SLIPPERY)
       r7 = asr(r7, 6);
-    if (sl == -5 || sl == -6)
+    if (sl == SURF_GATE_X2 || sl == SURF_GATE_HALF)
       r7 = shl(r7, 2);
     r8 = rd32(g, G_MODE);
     if (r8 == 3)
@@ -872,7 +872,7 @@ L5C140:
     fp = sl * F(CAR_STEER);
     ip = sl * F(CAR_YAW_RATE);
     fp += asr(ip, 5);
-    if (F(CAR_SURFACE) == -2)
+    if (F(CAR_SURFACE) == SURF_SLIPPERY)
     {
       fp += ip > 0 ? 0x50000 : -0x50000;
       fp += asr(ip, 3);
@@ -923,7 +923,7 @@ L5C36C:
       r4 -= asr(r4, 11);
       r5 -= asr(r5, 11);
     }
-    if (F(CAR_AIR) >= 1 && in_water(F(CAR_SURFACE)))
+    if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
     {
       r4 -= asr(r4, 7);
       r5 -= asr(r5, 7);
@@ -942,14 +942,14 @@ L5C36C:
     r6 = F(CAR_VZ);
     r3 = F(CAR_Z) + (r6 - asr(r6, 2));
     r7 = shl(-rd32(g, P_CENTRE + 4), 10);
-    if (t != -8)
+    if (t != SURF_LOOP_TOP)
     {
       r8 = rd32(g, G_LOOP) < 0 ? 0xB000 : 0x160000;
-      if (t == -29)
+      if (t == SURF_BUMP)
         r8 = 0x1000;
-      r8 = t == -1 ? r7 - 0x14000 : r7 - r8;
+      r8 = t == SURF_BANK ? r7 - 0x14000 : r7 - r8;
       lr = rd32(g, G_MODE) == 3 ? 0x4000 : 0x10000;
-      if (F(CAR_AIR) >= 1 && in_water(F(CAR_SURFACE)))
+      if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
         lr += asr(lr, 1);
       if (r3 >= r8)
       {
@@ -969,7 +969,7 @@ L5C36C:
       S(CAR_Z, r3);
       S(CAR_VZ, r6);
     }
-    else      /* &5C718: on a loop or ramp (-8) */
+    else      /* &5C718: on a loop's upper half */
     {
       if (rd32(g, G_LOOP) >= 0 && F(CAR_AIR) != 1)
         r8 = r7 + 0x160000;
@@ -994,7 +994,7 @@ L5C36C:
 
 L5C7B0:
     t = rd32(g, P_CENTRE);
-    if (t == -8 || t == -10)
+    if (t == SURF_LOOP_TOP || t == SURF_LOOP)
     {
       r1 = shl(F(CAR_SPEED), 3);
       r1 -= asr(r1, 2);
@@ -1041,7 +1041,7 @@ static void crash(struct sr *g, uint32_t car, int32_t sb)
 
 static int is_wall(int32_t r4)
 {
-  return r4 == -7 || (r4 <= -11 && r4 >= -13);
+  return r4 == SURF_HAMMER || (r4 <= -11 && r4 >= SURF_BOX);
 }
 
 /* &5C81C..&5CCE0: walls, crashes, gravity on slopes and landing. */
@@ -1065,7 +1065,7 @@ static void collide(struct sr *g, uint32_t car)
   if (sb != 0)
     crash(g, car, sb);
   r4 = F(CAR_SURFACE);   /* &5C868 */
-  lr = (r4 == -30 || r4 == -1 || r4 == -15) ? 0x40000 : 0x100000;
+  lr = (r4 == SURF_BANK_EDGE || r4 == SURF_BANK || r4 == SURF_JUMP - 1) ? 0x40000 : 0x100000;
   lr += shl(iabs(F(CAR_SPEED)), 3);
   if (F(0xC0) == 0 || F(CAR_SURFACE) == -50)
     lr = 0x200000;
@@ -1099,7 +1099,7 @@ static void collide(struct sr *g, uint32_t car)
 L5CA1C:       /* hit a wall: bounce back to last frame's position */
   if (F(CAR_AIR) == 1 && (int64_t)rd32(g, P_CENTRE + 4) + asr(F(CAR_Z), 10) < 0)
     goto L5CB34;
-  if (r4 == -7)
+  if (r4 == SURF_HAMMER)
     bump(g, car);
   r2 = F(CAR_VX);
   r3 = F(CAR_VY);
@@ -1152,7 +1152,7 @@ L5CB34:
   r2 = sin_at(g, idx(F(CAR_PITCH)));
   r5 += rd32(g, G_MODE) == 3 ? asr(r2, 2) : r2;
   S(CAR_SPEED, r5);
-  if (rd32(g, P_CENTRE) == -1)
+  if (rd32(g, P_CENTRE) == SURF_BANK)
   {
     r2 = asr(sin_at(g, idx(F(CAR_ROLL))) * F(CAR_SPEED), 12);
     S(CAR_YAW, F(CAR_YAW) - asr(0x2AF * r2, 10));
@@ -1171,7 +1171,7 @@ L5CB34:
     {
       r2 = ~(asr(r1, 1) - asr(r1, 3));
       S(CAR_VZ, r2);
-      r3 = F(CAR_SURFACE) == 1 ? 0x4B000 : 0x80000;
+      r3 = F(CAR_SURFACE) == SURF_NONE ? 0x4B000 : 0x80000;
       if (iabs(r2) >= r3)
         bump(g, car);
       S(CAR_PITCH, 0x520000);

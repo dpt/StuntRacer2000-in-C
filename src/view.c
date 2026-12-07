@@ -15,6 +15,7 @@
 #include "poly.h"
 #include "sound.h"
 #include "car.h"
+#include "world.h"
 
 
 static int32_t wrap(int32_t a)
@@ -333,13 +334,13 @@ static void engine_sound(struct sr *g)
     if (split == 0 && r7 != r8 && rd32(g, r7 + CAR_SKID) == 0 && rd32(g, r8 + CAR_SKID) != 0)
     {
       r6 = (uint32_t)rd32(g, r8 + CAR_SKID);
-      snd_attach(g, base + 2, rd32(g, r8 + CAR_SURFACE) == 1 ? "grass_skid" : "WHEELMD");  /* &5BA28, &5BA20 */
+      snd_attach(g, base + 2, rd32(g, r8 + CAR_SURFACE) == SURF_NONE ? "grass_skid" : "WHEELMD");  /* &5BA28, &5BA20 */
       snd_control(g, base + 2, loud(base, sl, 13), (int32_t)r6 + 0x2200 + asr(ip, 1), 0);
     }
     else if (rd32(g, r7 + CAR_SKID) != 0)
     {
       r6 = (uint32_t)rd32(g, r7 + CAR_SKID);
-      snd_attach(g, base + 2, rd32(g, r7 + CAR_SURFACE) == 1 ? "grass_skid" : "WHEELMD");
+      snd_attach(g, base + 2, rd32(g, r7 + CAR_SURFACE) == SURF_NONE ? "grass_skid" : "WHEELMD");
       snd_control(g, base + 2, loud(base, sb, 13), (int32_t)r6 + 0x2200 + asr(fpd, 1), 0);
     }
   }

@@ -38,7 +38,7 @@
 #define SIN 0x51F44u /* sine, 4096 = 1.0, &5A0 entries per turn, indexed by byte offset */
 #define COS 0x524E4u
 #define PROBE_Z 0x23CA0u /* minus the probe height */
-#define PROBE_TYPE 0x23CA4u /* 1 = nothing, 0 = surface, negative = special */
+#define PROBE_TYPE 0x23CA4u /* SURF_ type (world.h) */
 #define PROBE_H 0x23CA8u /* surface height */
 #define PROBE_N 0x23CACu /* handler calls + 1 */
 

@@ -501,8 +501,8 @@ static void line(struct sr *g, int32_t p)
   lap_done(g, p, rd32(g, A_70F6C) == 1);
 }
 
-/* &70C60: player p's car (at x, y) is on a line or checkpoint tile (type -3
- * or -4). The five checkpoints are fine grid cells listed at &5A88C; the car
+/* &70C60: player p's car (at x, y) is on a line or checkpoint tile (SURF_START
+ * or SURF_CHECKPOINT). The five checkpoints are fine grid cells listed at &5A88C; the car
  * passes one when it is in that cell or one of the eight around it.
  */
 static void gates(struct sr *g,
@@ -523,7 +523,7 @@ static void gates(struct sr *g,
   uint32_t gate;
   uint32_t b;
 
-  if (type == -3)
+  if (type == SURF_START)
   {
     line(g, p);
     return;
@@ -555,7 +555,7 @@ hit:
   position(g, p);
 }
 
-/* &6F350: a car on a reset tile (types -&12 to -&1C) goes back to the start
+/* &6F350: a car on a reset tile (SURF_RESET to SURF_RESET - 10) goes back to the start
  * point for that tile from the table at [&6FC6C].
  */
 static void reset_tile(struct sr *g, int32_t p)
@@ -565,7 +565,7 @@ static void reset_tile(struct sr *g, int32_t p)
   uint32_t src;
 
   car = car_at(g, rd32(g, R_P1 + (uint32_t)p * 4));
-  n = -rd32(g, car + CAR_SURFACE) - 0x12;
+  n = SURF_RESET - rd32(g, car + CAR_SURFACE);
   if (n < 0 || n > 10)
     return;
   wr32(g, A_708E0 + (uint32_t)p * 4, n);
@@ -592,7 +592,7 @@ static void lap_check(struct sr *g, int32_t p)
 
   car = car_at(g, rd32(g, R_P1 + (uint32_t)p * 4));
   t = rd32(g, car + CAR_SURFACE);
-  if (t == -3 || t == -4)
+  if (t == SURF_START || t == SURF_CHECKPOINT)
     gates(g, p, t, rd32(g, car + CAR_X), rd32(g, car + CAR_Y));
   else
     wr32(g, car + CAR_ON_GATE, 0);
@@ -753,7 +753,7 @@ static void ai_progress(struct sr *g)
       continue;
     car = car_at(g, s);
     t = rd32(g, car + CAR_SURFACE);
-    if (t != -3 && t != -4)
+    if (t != SURF_START && t != SURF_CHECKPOINT)
     {
       wr32(g, car + CAR_ON_GATE, 0);
     }
