@@ -165,12 +165,12 @@ static void radar(struct sr *g, int32_t split)
   do
   {
     car = (uint32_t)rd32(g, V_CAR);
-    other = (uint32_t)rd32(g, list) - 0x64;
+    other = (uint32_t)rd32(g, list) - CAR_X;
     list += 4;
     if (other == car)
       continue;
-    wr32(g, R_POS + 12, asr(rd32(g, other + 0x64) - rd32(g, car + CAR_X), 10));
-    wr32(g, R_POS + 16, asr(rd32(g, other + 0x68) - rd32(g, car + CAR_Y), 10));
+    wr32(g, R_POS + 12, asr(rd32(g, other + CAR_X) - rd32(g, car + CAR_X), 10));
+    wr32(g, R_POS + 16, asr(rd32(g, other + CAR_Y) - rd32(g, car + CAR_Y), 10));
     wr32(g, R_POS + 20, 0);
     model_rotate(g, R_MATRIX, R_POS);
     x = asr(rd32(g, R_POS), 10);
@@ -214,9 +214,8 @@ static int32_t clamp_pitch(int32_t v)
 
 /* &5B454-&5B880: the engine of the nearest car (normally this one) and of
  * the next nearest, with Doppler shift from the change in distance, and
- * skids, bottoming out and scrapes. Cars are given by their position
- * (car + &64): +&88 revs, +&10 speed, +&2C skid, +&3C surface, +&98 wreck,
- * -&10 control bits (1 bottom out, 2 scrape).
+ * skids, bottoming out and scrapes. The car list holds the cars' +&64
+ * (CAR_X); CAR_INPUT's sound bits are 1 bottom out and 2 scrape.
  */
 static void engine_sound(struct sr *g)
 {
@@ -257,21 +256,21 @@ static void engine_sound(struct sr *g)
   list = (uint32_t)rd32(g, A_5B9E4); /* &5C9C4 */
   fp = (uint32_t)rd32(g, list + 4);
   n = rd32(g, list + 8);
-  r7 = car + CAR_X;
+  r7 = car;
   r8 = r7;
   sb = 0x10000000;
   sl = sb;
   do
   {
-    lr = (uint32_t)rd32(g, fp);
+    lr = (uint32_t)rd32(g, fp) - CAR_X;
     fp += 4;
-    if (rd32(g, lr - CAR_X + CAR_WRECK) == 0)  /* lr is a car's +&64 */
+    if (rd32(g, lr + CAR_WRECK) == 0)
     {
-      d = iabs(rd32(g, lr) - r1);
-      if (d < iabs(rd32(g, lr + 4) - r2))
-        d = iabs(rd32(g, lr + 4) - r2);
-      if (d < iabs(rd32(g, lr + 8) - r3))
-        d = iabs(rd32(g, lr + 8) - r3);
+      d = iabs(rd32(g, lr + CAR_X) - r1);
+      if (d < iabs(rd32(g, lr + CAR_Y) - r2))
+        d = iabs(rd32(g, lr + CAR_Y) - r2);
+      if (d < iabs(rd32(g, lr + CAR_Z) - r3))
+        d = iabs(rd32(g, lr + CAR_Z) - r3);
       if (d < sb)
       {
         sl = sb;
@@ -287,8 +286,8 @@ static void engine_sound(struct sr *g)
     }
   }
   while (--n >= 0);
-  d1 = asr(iabs(r1 - rd32(g, r7)), 10);
-  d2 = asr(iabs(r2 - rd32(g, r7 + 4)), 10);
+  d1 = asr(iabs(r1 - rd32(g, r7 + CAR_X)), 10);
+  d2 = asr(iabs(r2 - rd32(g, r7 + CAR_Y)), 10);
   a = car_angle(g, d1, d2, 0x5B53C);
   wr32(g, A_5B9D4, a);
   d = along(g, d1, d2, a & ~3);
@@ -310,56 +309,56 @@ static void engine_sound(struct sr *g)
   base = rd32(g, A_5ACDC);
   if (split < 1)
   {
-    d1 = asr(r1 - rd32(g, r8), 10);
-    d2 = asr(r2 - rd32(g, r8 + 4), 10);
+    d1 = asr(r1 - rd32(g, r8 + CAR_X), 10);
+    d2 = asr(r2 - rd32(g, r8 + CAR_Y), 10);
     a = car_angle(g, d1, d2, 0x5B5BC);
     d = along(g, d1, d2, a & ~3);
     ip = rd32(g, A_5B9DC) - d;
     wr32(g, A_5B9DC, d);
     sl = d;
     ip = clamp_pitch(ip + asr(ip, 1));
-    if (r8 != r7 && rd32(g, r8 + 0x98) == 0)
+    if (r8 != r7 && rd32(g, r8 + CAR_WRECK) == 0)
       snd_control(g, base + 3, loud(base, sl, 14),
-                  asr(rd32(g, r8 + 0x88), 4) + 0x1C00 + asr(rd32(g, r8 + 0x10), 5) + asr(ip, 1), 0);
+                  asr(rd32(g, r8 + CAR_REVS), 4) + 0x1C00 + asr(rd32(g, r8 + CAR_SPEED), 5) + asr(ip, 1), 0);
   }
   fpd = clamp_pitch(fpd);
-  if (rd32(g, r7 + 0x98) == 0)
+  if (rd32(g, r7 + CAR_WRECK) == 0)
   {
     wr32(g, A_5BA04, loud(base, sb, 14));
     snd_control(g, base + (split == 2 ? 3 : 1), loud(base, sb, 14),
-                asr(rd32(g, r7 + 0x88), 4) + 0x1C00 + asr(rd32(g, r7 + 0x10), 5) + asr(fpd, 1), 0);
+                asr(rd32(g, r7 + CAR_REVS), 4) + 0x1C00 + asr(rd32(g, r7 + CAR_SPEED), 5) + asr(fpd, 1), 0);
   }
   if (rd32(g, A_5AE20) == 0)
   {
-    if (split == 0 && r7 != r8 && rd32(g, r7 + 0x2C) == 0 && rd32(g, r8 + 0x2C) != 0)
+    if (split == 0 && r7 != r8 && rd32(g, r7 + CAR_SKID) == 0 && rd32(g, r8 + CAR_SKID) != 0)
     {
-      r6 = (uint32_t)rd32(g, r8 + 0x2C);
-      snd_attach(g, base + 2, rd32(g, r8 + 0x3C) == 1 ? "grass_skid" : "WHEELMD");  /* &5BA28, &5BA20 */
+      r6 = (uint32_t)rd32(g, r8 + CAR_SKID);
+      snd_attach(g, base + 2, rd32(g, r8 + CAR_SURFACE) == 1 ? "grass_skid" : "WHEELMD");  /* &5BA28, &5BA20 */
       snd_control(g, base + 2, loud(base, sl, 13), (int32_t)r6 + 0x2200 + asr(ip, 1), 0);
     }
-    else if (rd32(g, r7 + 0x2C) != 0)
+    else if (rd32(g, r7 + CAR_SKID) != 0)
     {
-      r6 = (uint32_t)rd32(g, r7 + 0x2C);
-      snd_attach(g, base + 2, rd32(g, r7 + 0x3C) == 1 ? "grass_skid" : "WHEELMD");
+      r6 = (uint32_t)rd32(g, r7 + CAR_SKID);
+      snd_attach(g, base + 2, rd32(g, r7 + CAR_SURFACE) == 1 ? "grass_skid" : "WHEELMD");
       snd_control(g, base + 2, loud(base, sb, 13), (int32_t)r6 + 0x2200 + asr(fpd, 1), 0);
     }
   }
-  if (split == 0 && (rd32(g, r8 - 0x10) & 1))
+  if (split == 0 && (rd32(g, r8 + CAR_INPUT) & 1))
   {
     snd_attach(g, base + 2, "BottomOut");  /* &5BA34 */
     snd_control(g, base + 2, loud(base, sl, 14), 0x1C00 + asr(ip, 1), 0);
   }
-  if (rd32(g, r7 - 0x10) & 1)
+  if (rd32(g, r7 + CAR_INPUT) & 1)
   {
     snd_attach(g, base + 2, "BottomOut");
     snd_control(g, base + 2, loud(base, sb, 14), 0x1C00 + asr(fpd, 1), 0);
   }
-  if (split == 0 && (rd32(g, r8 - 0x10) & 2))
+  if (split == 0 && (rd32(g, r8 + CAR_INPUT) & 2))
   {
     snd_attach(g, base + 2, "SCrash"); /* &5B9CC */
     snd_control(g, base + 2, loud(base, sl, 14), 0x1400, 0);
   }
-  if (rd32(g, r7 - 0x10) & 2)
+  if (rd32(g, r7 + CAR_INPUT) & 2)
   {
     snd_attach(g, base + 2, "SCrash");
     snd_control(g, base + 2, loud(base, sb, 14), 0x1400, 0);

@@ -30,7 +30,8 @@ enum
   CAR_MODEL = 0x34, /* model type */
   CAR_CAM = 0x38,   /* +38..+40: camera angles */
   CAR_CAM_VEC = 0x44, /* +44..+4C: camera offset from the car, the zoom times its direction */
-  CAR_INPUT = 0x54, /* control bits: 2/1 steer, 4 accelerate, 8 brake, &10, &20, &40 */
+  CAR_INPUT = 0x54, /* control bits: 2/1 steer, 4 accelerate, 8 brake, &10, &20, &40;
+                       after the update, sounds: 1 bottoming out, 2 a scrape */
   CAR_YAW = 0x58,   /* angles << 10, a full turn is &5A0000 */
   CAR_PITCH = 0x5C,
   CAR_ROLL = 0x60,
