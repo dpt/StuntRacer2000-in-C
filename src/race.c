@@ -172,11 +172,11 @@ static int32_t toggle(struct sr *g, int key)
   paused = rd32(g, R_FROZEN);
   if (!inkey(g, key))
   {
-    wr32(g, A_751F0, 0);
+    wr32(g, R_TOGGLE_HELD, 0);
     return paused;
   }
-  old = rd32(g, A_751F0);
-  wr32(g, A_751F0, 0xFF);
+  old = rd32(g, R_TOGGLE_HELD);
+  wr32(g, R_TOGGLE_HELD, 0xFF);
   if (old == 0)
   {
     paused = 1 - paused;
@@ -1031,7 +1031,7 @@ static void stream_reset(struct sr *g)
   wr32(g, R_FROZEN, 0);
   wr32(g, A_750D8, 0);
   wr32(g, R_FRAMES, 0);
-  wr32(g, A_751F0, 0);
+  wr32(g, R_TOGGLE_HELD, 0);
   v = 0xFF;
   if (rd32(g, A_75060) == 4)
     v = rd32(g, R_P2_STREAM);
@@ -1113,7 +1113,7 @@ int race_start(struct sr *g)
   wr32(g, R_HAS_START, m == 1 || m == 2 || m == 6 || m == 7 || m == 8 || m == 9);
   wr32(g, R_SHOW_LAPS, m == 0 || m == 2);
   wr32(g, G_SOUND, 1);
-  if (rd32(g, A_6FC5C) != 0)
+  if (rd32(g, R_SCENE_ONLY) != 0)
     return 0;
   race_setup(g, 1);
   /* &6FDB0-&6FDF8: display bank, palette and buffer flushes (platform) */

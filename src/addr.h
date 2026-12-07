@@ -116,7 +116,7 @@
 #define V_SKY 0x5BA54u
 #define V_CAR 0x5BF58u
 #define R_ANGLES 0x5D2B4u
-#define R_POS 0x5D16Cu
+#define R_POS 0x5D16Cu  /* a rotated vector (3 words), then the vector to rotate (3 words) */
 #define R_MATRIX 0x5D32Cu
 #define V_CARS 0x5D808u
 #define NCARS 0x5C9CCu
@@ -242,11 +242,6 @@
 #define A_5CF48 0x5CF48u
 #define A_5CF4C 0x5CF4Cu
 #define A_5D15C 0x5D15Cu
-#define A_5D170 0x5D170u
-#define A_5D174 0x5D174u
-#define A_5D178 0x5D178u
-#define A_5D17C 0x5D17Cu
-#define A_5D180 0x5D180u
 #define A_5D2B8 0x5D2B8u
 #define A_5D2BC 0x5D2BCu
 #define A_5D7AC 0x5D7ACu
@@ -296,7 +291,7 @@
 #define A_6FC48 0x6FC48u
 #define A_6FC54 0x6FC54u
 #define A_6FC58 0x6FC58u
-#define A_6FC5C 0x6FC5Cu
+#define R_SCENE_ONLY 0x6FC5Cu  /* 1: race_start sets up the scene only (the front end's backdrops) */
 #define A_6FC60 0x6FC60u
 #define R_CAM_GLYPH 0x6FC61u  /* byte: the replay camera's big-font glyph */
 #define A_6FC6C 0x6FC6Cu
@@ -362,7 +357,7 @@
 #define R_STEP_START 0x750A8u  /* the frame each slot's current step began */
 #define R_STREAM_POS 0x750C0u  /* each slot's current step */
 #define A_750D8 0x750D8u
-#define A_751F0 0x751F0u
+#define R_TOGGLE_HELD 0x751F0u  /* &FF while the pause key is held, so it toggles once */
 #define R_KEYS 0x753E4u  /* each player's control bits read this frame */
 #define A_753EC 0x753ECu
 #define A_75B0C 0x75B0Cu

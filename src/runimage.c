@@ -1261,9 +1261,9 @@ static void browse_begin(struct runimage *p, int league, int track)
   procfb(p);        /* line 13140 */
   cam = grid_car(g, 6);
   detail(g, p->f.detail, 1); /* !rk% = 0 */
-  wr32(g, A_6FC5C, 1);
+  wr32(g, R_SCENE_ONLY, 1);
   race_start(g);
-  wr32(g, A_6FC5C, 0);
+  wr32(g, R_SCENE_ONLY, 0);
   wr32(g, SCREEN_BASE, rd32(g, (uint32_t)rd32(g, A_703EC))); /* the screen, as a race leaves it */
   wr32(g, cam + CAR_CAM, 130 * 16);
   wr32(g, cam + CAR_CAM + 4, 120);
@@ -1311,9 +1311,9 @@ static void backdrop_begin(struct runimage *p)
   g = p->g;
   procfb(p);  /* line 13140 */
   detail(g, p->f.detail, 1);
-  wr32(g, A_6FC5C, 1); /* !Qk% = 1: CALL od% */
+  wr32(g, R_SCENE_ONLY, 1); /* !Qk% = 1: CALL od% */
   race_start(g);
-  wr32(g, A_6FC5C, 0);
+  wr32(g, R_SCENE_ONLY, 0);
   wr32(g, SCREEN_BASE, rd32(g, (uint32_t)rd32(g, A_703EC)));
   for (i = 0; i <= 6; i++)
     wr32(g, grid_car(g, i) + 0xF0, 3);

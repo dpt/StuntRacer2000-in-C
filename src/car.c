@@ -143,7 +143,7 @@ static int32_t m12(int32_t a, int32_t b)
   return asr(a * b, 12);
 }
 
-/* &5D184: rotate (x, y, z) at &5D178 by the matrix into &5D16C..&5D174. */
+/* &5D184: rotate (x, y, z), stored at R_POS + 12, by the matrix into R_POS. */
 static void rotate(struct sr *g, int32_t x, int32_t y, int32_t z)
 {
   const uint32_t m = R_MATRIX;
@@ -151,14 +151,14 @@ static void rotate(struct sr *g, int32_t x, int32_t y, int32_t z)
   int32_t        y1;
   int32_t        z1;
 
-  wr32(g, A_5D178, x);
-  wr32(g, A_5D17C, y);
-  wr32(g, A_5D180, z);
+  wr32(g, R_POS + 12, x);
+  wr32(g, R_POS + 16, y);
+  wr32(g, R_POS + 20, z);
   out0 = m12(x, rd32(g, m + 12)) + m12(y, rd32(g, m + 8));
   y1 = m12(y, rd32(g, m)) + m12(x, rd32(g, m + 4));
-  wr32(g, A_5D170, m12(y1, rd32(g, m + 28)) + m12(z, rd32(g, m + 24)));
+  wr32(g, R_POS + 4, m12(y1, rd32(g, m + 28)) + m12(z, rd32(g, m + 24)));
   z1 = m12(z, rd32(g, m + 16)) + m12(y1, rd32(g, m + 20));
-  wr32(g, A_5D174, m12(z1, rd32(g, m + 32)) + m12(out0, rd32(g, m + 36)));
+  wr32(g, R_POS + 8, m12(z1, rd32(g, m + 32)) + m12(out0, rd32(g, m + 36)));
   wr32(g, R_POS, m12(out0, rd32(g, m + 44)) + m12(z1, rd32(g, m + 40)));
 }
 
@@ -693,10 +693,10 @@ L5C3EC:
   matrix(g);
   rotate(g, 0, 0x64, 0);
   r6 = rd32(g, R_POS);
-  r7 = rd32(g, A_5D170);
+  r7 = rd32(g, R_POS + 4);
   rotate(g, 0x3C, 0, 0);
   sb = rd32(g, R_POS);
-  sl = rd32(g, A_5D170);
+  sl = rd32(g, R_POS + 4);
   r0 = asr(F(CAR_X), 10);
   r1 = asr(F(CAR_Y), 10);
   r2 = asr(F(CAR_Z), 10) + asr(F(CAR_VZ), 12);
@@ -1568,7 +1568,7 @@ void car_collide(struct sr *g)
 static int32_t side(struct sr *g, uint32_t other, int32_t x, int32_t y)
 {
   rotate(g, asr(rd32(g, other) - x, 10), asr(rd32(g, other + 4) - y, 10), 0);
-  return rd32(g, A_5D170);
+  return rd32(g, R_POS + 4);
 }
 
 /* &5D830: the nearest two other cars, by the larger of |dx| and |dy|, sorted
