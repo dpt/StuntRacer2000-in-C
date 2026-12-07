@@ -266,7 +266,7 @@ static int32_t device(struct sr *g, int p, uint32_t slot)
   bits = g->race_input[p];
   if (rd32(g, R_LAPS + (uint32_t)p * 4) >= rd32(g, R_TRACK_LAPS))
     bits |= 0x40;
-  if (rd32(g, R_LIVE) == 1 || rd32(g, A_753EC) != 1)
+  if (rd32(g, R_LIVE) == 1 || rd32(g, R_INPUT_PLAYING) != 1)
     return bits;
   now = rd32(g, R_FRAMES);
   at = (uint32_t)rd32(g, R_STREAM_POS + slot * 4);
@@ -293,7 +293,7 @@ static void race_inputs(struct sr *g, int32_t play)
   int32_t  bits;
   int32_t  wait;
 
-  wr32(g, A_753EC, play);
+  wr32(g, R_INPUT_PLAYING, play);
   now = rd32(g, R_FRAMES);
   /* the input driver's devices (&7555C: key tables, joystick, mouse) are
    * the platform's, which supplies race_input; its tail is device()
@@ -306,7 +306,7 @@ static void race_inputs(struct sr *g, int32_t play)
     if (rd32(g, D_P2_LEADS) != 0)
       wr32(g, R_KEYS + 4, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
   }
-  if (rd32(g, A_753EC) == 1)
+  if (rd32(g, R_INPUT_PLAYING) == 1)
   {
     for (ip = 5; ip >= 0; ip--)
     {
@@ -907,7 +907,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
   wr32(g, A_6E9B0, full);
   wr32(g, A_6E9B4, which);
   start = full == 0 ? CAR_INPUT : 0;
-  wr32(g, A_6E9E8, rd32(g, A_6E9F0));
+  wr32(g, R_SPARE_NEXT, rd32(g, R_SPARES));
   s = which == ALL_CARS ? 6 : which;
   last = which == ALL_CARS ? 0 : which;
   for (; s >= last; s--)
@@ -936,12 +936,12 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     wr32(g, car + CAR_LAST_YAW, rd32(g, A_6ECE0 + grid * 4));
     if (rd8(g, TRAILER + 20) == 1 && s != rd32(g, R_P1) && s != rd32(g, R_P2) && s != 6)
     {
-      spare = (uint32_t)rd32(g, A_6E9E8);  /* &6EC64 */
+      spare = (uint32_t)rd32(g, R_SPARE_NEXT);  /* &6EC64 */
       x = (int32_t)((uint32_t)rd32(g, spare) << 10);
       z = (int32_t)((uint32_t)rd32(g, spare + 4) << 10);
       if (x != 0 || z != 0)
       {
-        wr32(g, A_6E9E8, (int32_t)(spare + 8));
+        wr32(g, R_SPARE_NEXT, (int32_t)(spare + 8));
         wr8(g, R_ACTIVE + (uint32_t)s * 4, 2);
         wr8(g, D_STATE + (uint32_t)s, 2);
         wr32(g, car + CAR_FREE, 1);

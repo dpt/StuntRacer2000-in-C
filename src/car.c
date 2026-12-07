@@ -1471,7 +1471,7 @@ static void bump_pair(struct sr *g,
   wr32(g, b + CAR_BUMP_POS, asr(r7, 3));
   wr32(g, b + CAR_BUMP_POS + 4, asr(r8, 3));
   wr32(g, b + CAR_BUMP_POS + 8, asr(sb, 3));
-  wr32(g, A_5D7AC, 0);
+  wr32(g, C_RERUN, 0);
 L5D564:
   for (pass = 0; pass < 2; pass++)
   {
@@ -1506,8 +1506,8 @@ L5D564:
       wr32(g, b + CAR_FREE, 1);
       if (pass)
       {
-        r6 = rd32(g, A_5D7AC);
-        wr32(g, A_5D7AC, 1);
+        r6 = rd32(g, C_RERUN);
+        wr32(g, C_RERUN, 1);
         if (r6 == 0)
           goto L5D564;
         wr32(g, b + CAR_WRECK, rd32(g, b + CAR_WRECK) <= 1 ? 1 : 2);

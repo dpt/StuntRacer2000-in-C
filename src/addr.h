@@ -244,13 +244,13 @@
 #define A_5D15C 0x5D15Cu
 #define A_5D2B8 0x5D2B8u
 #define A_5D2BC 0x5D2BCu
-#define A_5D7AC 0x5D7ACu
+#define C_RERUN 0x5D7ACu  /* 1 once a hard collision has rerun its passes */
 #define A_5E34C 0x5E34Cu
 #define MESSAGES 0x6C254u
 #define A_6E9B0 0x6E9B0u
 #define A_6E9B4 0x6E9B4u
-#define A_6E9E8 0x6E9E8u
-#define A_6E9F0 0x6E9F0u
+#define R_SPARE_NEXT 0x6E9E8u  /* the next Killer spare grid place (x, z pairs, 0, 0 ending them) */
+#define R_SPARES 0x6E9F0u  /* the first Killer spare grid place */
 #define R_MODEL_BASE 0x6E9F4u  /* added to each car's model: (1 - car detail) * 10 */
 #define A_6ECE0 0x6ECE0u
 #define A_6ED0C 0x6ED0Cu
@@ -359,7 +359,7 @@
 #define A_750D8 0x750D8u
 #define R_TOGGLE_HELD 0x751F0u  /* &FF while the pause key is held, so it toggles once */
 #define R_KEYS 0x753E4u  /* each player's control bits read this frame */
-#define A_753EC 0x753ECu
+#define R_INPUT_PLAYING 0x753ECu  /* race_inputs' copy of R_PLAYING */
 #define A_75B0C 0x75B0Cu
 #define D_STATE 0x7BCCCu  /* 6 bytes: 0 not racing, 1 follows its stream, 2 parked (Killer) */
 #define D_KIND 0x7BCD4u
