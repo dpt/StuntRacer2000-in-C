@@ -1097,11 +1097,11 @@ void world_map(struct sr *g,
   int      i;
   uint32_t idx;
 
-  wr32(g, A_25B58, zoom);
-  wr32(g, A_25B5C, x0);
-  wr32(g, A_25B60, y0);
-  wr32(g, A_25B64, marker);
-  wr32(g, A_25B70, small);
+  wr32(g, MAP_ZOOM, zoom);
+  wr32(g, MAP_X, x0);
+  wr32(g, MAP_Y, y0);
+  wr32(g, MAP_MARKER, marker);
+  wr32(g, MAP_SMALL, small);
   wr32(g, A_25E20, r0);
   n = rd32(g, S_COUNT_START);
   obj = TRACK;
@@ -1117,8 +1117,8 @@ void world_map(struct sr *g,
       v = m + MODEL_VERTS;
       if (marker != 0)
       {
-        wr32(g, A_25B68, ~(ox >> zoom));
-        wr32(g, A_25B6C, oy >> zoom);
+        wr32(g, MAP_ORIGIN, ~(ox >> zoom));
+        wr32(g, MAP_ORIGIN + 4, oy >> zoom);
       }
       out = VERTS;
       do    /* &25C10 */
@@ -1177,7 +1177,7 @@ void world_map(struct sr *g,
       while (--faces >= 0);
     }
     if (marker != 0)  /* &25DD4: the last origin set, even for a model skipped */
-      poly_plot(g, rd32(g, A_25B68), rd32(g, A_25B6C), 0xFF);
+      poly_plot(g, rd32(g, MAP_ORIGIN), rd32(g, MAP_ORIGIN + 4), 0xFF);
     obj += 0x14;
   }
   while (--n >= 0);

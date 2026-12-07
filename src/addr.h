@@ -185,13 +185,12 @@
 #define S_COUNT_START 0x249B0u  /* the track objects before the cars' */
 #define A_255C8 0x255C8u
 #define A_255CC 0x255CCu
-#define A_25B58 0x25B58u
-#define A_25B5C 0x25B5Cu
-#define A_25B60 0x25B60u
-#define A_25B64 0x25B64u
-#define A_25B68 0x25B68u
-#define A_25B6C 0x25B6Cu
-#define A_25B70 0x25B70u
+#define MAP_ZOOM 0x25B58u  /* the plan's zoom, a shift */
+#define MAP_X 0x25B5Cu  /* the plan's origin */
+#define MAP_Y 0x25B60u
+#define MAP_MARKER 0x25B64u  /* non-zero: mark each model's origin */
+#define MAP_ORIGIN 0x25B68u  /* the last model's origin on the plan (x, y) */
+#define MAP_SMALL 0x25B70u  /* 1: draw a point as a small triangle */
 #define A_25E0C 0x25E0Cu
 #define A_25E10 0x25E10u
 #define A_25E20 0x25E20u
