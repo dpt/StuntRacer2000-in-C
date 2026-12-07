@@ -304,7 +304,7 @@ void game_replay(struct sr *g)
 
   /* PROCQ(FALSE): PROCq with _% = -1 (the players stay) and state 3 */
   wr32(g, R_RADAR, 0);     /* !sk%: no scanners */
-  wr32(g, A_6F738, 0);
+  wr32(g, R_RADAR + 4, 0);
   wr32(g, R_TAG, 0);     /* !wk% */
   wr32(g, R_RANKED, 0);     /* !xk%: no race positions */
   wr32(g, A_75060, 0);     /* !Ak% = FNJ(0) */
@@ -327,7 +327,7 @@ static void video(struct sr *g, int32_t state, int32_t look)
 
   players = rd32(g, D_PLAYERS);
   wr32(g, R_RADAR, 0);     /* !sk% */
-  wr32(g, A_6F738, 0);
+  wr32(g, R_RADAR + 4, 0);
   wr32(g, R_TAG, 0);     /* !wk% */
   wr32(g, R_RANKED, 0);     /* !xk% */
   wr32(g, A_75060, 0);     /* !Ak% */
@@ -366,7 +366,7 @@ void game_demo(struct sr *g)
    * named "Demo Driver n"
    */
   video(g, 5, 3);
-  wr32(g, A_6ED0C, 1);     /* !Fd% */
+  wr32(g, R_DEMO, 1);     /* !Fd% */
   wr32(g, R_VIEW, rand() % 6);    /* !Gd% = RND(6) - 1 */
   for (s = 0; s < 6; s++)     /* PROCA(..., -2) */
   {
@@ -467,7 +467,7 @@ void game_setup2(struct sr           *g,
   }
   wr32(g, R_LIVES, lives);     /* !Rd% */
   wr32(g, R_LIVES + 4, lives);     /* !Sd% */
-  wr32(g, A_6F738, d2->scanner);   /* sk%!4 */
+  wr32(g, R_RADAR + 4, d2->scanner);   /* sk%!4 */
   wr32(g, R_P2, slot);      /* !nd% */
   wr32(g, D_SLOT2, slot);      /* !kd% */
   wr32(g, R_VIEW, 6);     /* !Gd% */

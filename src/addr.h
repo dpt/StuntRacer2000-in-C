@@ -252,8 +252,8 @@
 #define R_SPARE_NEXT 0x6E9E8u  /* the next Killer spare grid place (x, z pairs, 0, 0 ending them) */
 #define R_SPARES 0x6E9F0u  /* the first Killer spare grid place */
 #define R_MODEL_BASE 0x6E9F4u  /* added to each car's model: (1 - car detail) * 10 */
-#define A_6ECE0 0x6ECE0u
-#define A_6ED0C 0x6ED0Cu
+#define R_GRID_YAW 0x6ECE0u  /* each grid layout's starting heading, a word per layout (trailer +15) */
+#define R_DEMO 0x6ED0Cu  /* 1 in the demo (!Fd%): every car keeps to its line */
 #define R_FLIPPED 0x6ED10u  /* &FF while a bank flip waits for vsync, then 1 */
 #define A_6ED14 0x6ED14u
 #define A_6ED24 0x6ED24u
@@ -269,7 +269,6 @@
 #define R_RESET_PITCH 0x6F198u  /* the Transport pitch */
 #define A_6F72C 0x6F72Cu
 #define A_6F730 0x6F730u
-#define A_6F738 0x6F738u
 #define A_6F73C 0x6F73Cu
 #define R_REPLAY 0x6FB18u  /* 1 while a replay plays */
 #define R_CHECKPOINTS 0x6FB34u  /* 5 words: the checkpoints' fine grid cells (trailer +64) */

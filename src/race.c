@@ -932,8 +932,8 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
       wr32(g, car + off, v);
     }
     grid = rd8(g, TRAILER + 15);
-    wr32(g, car + CAR_YAW, rd32(g, A_6ECE0 + grid * 4));
-    wr32(g, car + CAR_LAST_YAW, rd32(g, A_6ECE0 + grid * 4));
+    wr32(g, car + CAR_YAW, rd32(g, R_GRID_YAW + grid * 4));
+    wr32(g, car + CAR_LAST_YAW, rd32(g, R_GRID_YAW + grid * 4));
     if (rd8(g, TRAILER + 20) == 1 && s != rd32(g, R_P1) && s != rd32(g, R_P2) && s != 6)
     {
       spare = (uint32_t)rd32(g, R_SPARE_NEXT);  /* &6EC64 */
@@ -976,7 +976,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     wr32(g, car + CAR_RANK, s + 1);
     wr32(g, car + CAR_ON_GATE, 0);
     wr32(g, car + CAR_PROGRESS, 0);
-    wr32(g, car + CAR_FREE, rd32(g, A_6ED0C) == 1 ? 0 : human);
+    wr32(g, car + CAR_FREE, rd32(g, R_DEMO) == 1 ? 0 : human);
     i = (uint32_t)s * 4;  /* the best and target times from the Rec file */
     wr32(g, car + CAR_GRIP, rd32(g, R_GRIP + i));
     wr32(g, car + CAR_ENGINE, rd32(g, R_ENGINE + i));
