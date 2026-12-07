@@ -295,7 +295,7 @@ static void trackside_camera(struct sr *g, uint32_t car)
   }
   while (--r6 >= 0);
   if (F(CAR_WRECK) != 0)
-    sb = car + 0x100;
+    sb = car + CAR_GEARS;
   r0 = shl(-(r0 - rd32(g, sb)), 2);
   r1 = shl(r1 - rd32(g, sb + 4), 2);
   r2 = shl(r2 - rd32(g, sb + 8), 2);
@@ -1025,9 +1025,9 @@ static void crash(struct sr *g, uint32_t car, int32_t sb)
     S(CAR_AIR, 1);
     S(CAR_VZ, -0x40001);
     S(CAR_FREE, 1);
-    S(0x100, asr(F(CAR_X) - shl(F(CAR_VY), 3), 10)); /* the track camera's point, over the gears */
-    S(0x104, asr(F(CAR_Y) + shl(F(CAR_VX), 3), 10));
-    S(0x108, asr(F(CAR_Z) - 0x100000, 10));
+    S(CAR_GEARS, asr(F(CAR_X) - shl(F(CAR_VY), 3), 10)); /* the track camera's point, over the gears */
+    S(CAR_GEARS + 4, asr(F(CAR_Y) + shl(F(CAR_VX), 3), 10));
+    S(CAR_GEARS + 8, asr(F(CAR_Z) - 0x100000, 10));
   }
   S(CAR_WRECK, sb + 1);
   r1 = F(CAR_SPEED);
