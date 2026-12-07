@@ -497,13 +497,18 @@ static void controls(struct sr *g, uint32_t car)
       fp = CAR_TURN - fp;
     if (fp < -CAR_TURN / 2)
       fp += CAR_TURN;
-    S(CAR_ROLL_RATE, rate_frame(g, fp));  /* roll and heading rates, a frame's */
+    /* Roll and heading rates, a frame's: each step's change summed into a
+     * rate that lets a step's worth go, not a step's change times N, as
+     * the roll from the ground's heights comes in jumps; times N, a jump
+     * as a loop passes vertical tumbled a car that left the ground.
+     */
+    S(CAR_ROLL_RATE, F(CAR_ROLL_RATE) - rate_step(g, F(CAR_ROLL_RATE)) + fp);
     fp = r2 - F(CAR_LAST_YAW);
     if (fp > CAR_TURN / 2)
       fp = CAR_TURN - fp;
     if (fp < -CAR_TURN / 2)
       fp += CAR_TURN;
-    S(CAR_YAW_RATE, rate_frame(g, fp));
+    S(CAR_YAW_RATE, F(CAR_YAW_RATE) - rate_step(g, F(CAR_YAW_RATE)) + fp);
   }
   S(CAR_LAST_ROLL, r4);
   S(CAR_LAST_YAW, r2);
