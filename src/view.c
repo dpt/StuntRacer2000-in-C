@@ -295,27 +295,27 @@ static void engine_sound(struct sr *g)
   split = rd32(g, V_SPLIT);
   if (split <= 1)
   {
-    old = rd32(g, A_5B9D8);
-    wr32(g, A_5B9D8, d);
+    old = rd32(g, V_DOPPLER);
+    wr32(g, V_DOPPLER, d);
   }
   else
   {
-    old = rd32(g, A_5B9DC);
-    wr32(g, A_5B9DC, d);
+    old = rd32(g, V_DOPPLER + 4);
+    wr32(g, V_DOPPLER + 4, d);
   }
   r0 = old - d;
   sb = d;
   fpd = r0 + asr(r0, 1);
   ip = 0;
-  base = rd32(g, A_5ACDC);
+  base = rd32(g, G_CHANNEL);
   if (split < 1)
   {
     d1 = asr(r1 - rd32(g, r8 + CAR_X), 10);
     d2 = asr(r2 - rd32(g, r8 + CAR_Y), 10);
     a = car_angle(g, d1, d2, 0x5B5BC);
     d = along(g, d1, d2, a & ~3);
-    ip = rd32(g, A_5B9DC) - d;
-    wr32(g, A_5B9DC, d);
+    ip = rd32(g, V_DOPPLER + 4) - d;
+    wr32(g, V_DOPPLER + 4, d);
     sl = d;
     ip = clamp_pitch(ip + asr(ip, 1));
     if (r8 != r7 && rd32(g, r8 + CAR_WRECK) == 0)
@@ -329,7 +329,7 @@ static void engine_sound(struct sr *g)
     snd_control(g, base + (split == 2 ? 3 : 1), loud(base, sb, 14),
                 asr(rd32(g, r7 + CAR_REVS), 4) + 0x1C00 + asr(rd32(g, r7 + CAR_SPEED), 5) + asr(fpd, 1), 0);
   }
-  if (rd32(g, A_5AE20) == 0)
+  if (rd32(g, G_SKID_MUTE) == 0)
   {
     if (split == 0 && r7 != r8 && rd32(g, r7 + CAR_SKID) == 0 && rd32(g, r8 + CAR_SKID) != 0)
     {

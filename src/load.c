@@ -234,7 +234,7 @@ int load_race(struct sr  *g,
     renamed |= rd32(g, D_SERIES) != series || rd32(g, D_LEAGUE) != league || rd32(g, D_TRACK) != track;
 
   /* FNi: the track's settings from its trailer */
-  wr32(g, A_249B0, rd32(g, TRAILER));   /* objects before the cars' */
+  wr32(g, S_COUNT_START, rd32(g, TRAILER));   /* objects before the cars' */
   wr32(g, A_710EC, rd32(g, TRAILER + 8)); /* animation speed */
   wr32(g, A_6FCA0, rd8(g, TRAILER + 12));
   wr32(g, A_70260, rd8(g, TRAILER + 13));
@@ -253,7 +253,7 @@ int load_race(struct sr  *g,
   for (s = 0; s < 6; s++)
   {
     snprintf(driver, sizeof driver, s == 4 ? "PLAYER" : "DRIVER %u", (unsigned)s + 1);
-    load_name(g, A_70B88 + s * 16, driver);
+    load_name(g, R_NAMES + s * 16, driver);
   }
   return renamed ? -2 : 0;
 }

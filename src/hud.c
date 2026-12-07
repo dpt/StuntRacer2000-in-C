@@ -23,7 +23,7 @@ static void text(struct sr *g, uint32_t at, uint32_t s, int n)
   for (i = 0; i < n; i++)
   {
     c = rd8(g, s + (uint32_t)i);
-    glyph = (uint32_t)rd32(g, A_73AB4 + (uint32_t)c * 8);
+    glyph = (uint32_t)rd32(g, FONT_BIG + (uint32_t)c * 8);
     adv = rd32(g, A_73AB8 + (uint32_t)c * 8);
     p = at;
     for (row = 0; row < 16; row++)
@@ -52,7 +52,7 @@ static void small(struct sr *g, uint32_t at, uint32_t s, int n, int32_t bg)
   end = s + (uint32_t)n;
   do
   {
-    glyph = A_71A54 + (uint32_t)rd8(g, s++) * 32;
+    glyph = FONT_SMALL + (uint32_t)rd8(g, s++) * 32;
     for (row = 0; row < 8; row++)
     {
       arc_store(g, at, arc_load(g, src) | (uint32_t)rd32(g, glyph));
@@ -75,7 +75,7 @@ static void arrow(struct sr *g, uint32_t car, uint32_t at, int left)
   uint32_t e;
   int      n;
 
-  e = A_70B88 + (uint32_t)rd32(g, car + CAR_SLOT) * 16;
+  e = R_NAMES + (uint32_t)rd32(g, car + CAR_SLOT) * 16;
   n = rd8(g, e + 0xF);
   if (!left)
     at += (uint32_t)(0x10 - n) * 4;

@@ -831,9 +831,9 @@ static void model_slot(struct sr *g, uint32_t dst)
 {
   int32_t k;
 
-  k = rd32(g, A_2439C);
+  k = rd32(g, M_SLOTS);
   wr32(g, MODELS + (uint32_t)k * 4, (int32_t)dst);
-  wr32(g, A_2439C, k + 1);
+  wr32(g, M_SLOTS, k + 1);
 }
 
 static void add_record(struct sr *g, int32_t x, int32_t y, int32_t z)
@@ -847,7 +847,7 @@ static void add_record(struct sr *g, int32_t x, int32_t y, int32_t z)
   wr32(g, r, x);
   wr32(g, r + 4, y);
   wr32(g, r + 8, z);
-  wr32(g, r + 12, rd32(g, A_2439C) - 1);
+  wr32(g, r + 12, rd32(g, M_SLOTS) - 1);
 }
 
 /* &244E4: add a rotated copy of model `type` at (x, y, z) to the frame's
@@ -892,22 +892,22 @@ void world_insert(struct sr *g,
   insert_matrix(g);
 
   src = (uint32_t)rd32(g, A_243B4 + (uint32_t)rd32(g, A_24390) * 4);
-  model_slot(g, (uint32_t)rd32(g, A_24394));
-  dst = copy_model(g, src, (uint32_t)rd32(g, A_24394), 0);
+  model_slot(g, (uint32_t)rd32(g, M_FREE));
+  dst = copy_model(g, src, (uint32_t)rd32(g, M_FREE), 0);
   if (dst >= A_4A74C)   /* &24360: display list full */
   {
-    wr32(g, A_2439C, rd32(g, A_2439C) - 1);
+    wr32(g, M_SLOTS, rd32(g, M_SLOTS) - 1);
     return;
   }
-  wr32(g, A_24394, (int32_t)dst);
+  wr32(g, M_FREE, (int32_t)dst);
   add_record(g, x, y, z);
   if (type >= 3 || rd32(g, A_2437C) > 0)
     return;
 
   src = (uint32_t)rd32(g, A_24480 + (uint32_t)type * 4);
-  model_slot(g, (uint32_t)rd32(g, A_24394));
-  dst = copy_model(g, src, (uint32_t)rd32(g, A_24394), 1);
-  wr32(g, A_24394, (int32_t)dst);
+  model_slot(g, (uint32_t)rd32(g, M_FREE));
+  dst = copy_model(g, src, (uint32_t)rd32(g, M_FREE), 1);
+  wr32(g, M_FREE, (int32_t)dst);
   add_record(g, x, y, 0);
 }
 
@@ -1097,7 +1097,7 @@ void world_map(struct sr *g,
   wr32(g, A_25B64, marker);
   wr32(g, A_25B70, small);
   wr32(g, A_25E20, r0);
-  n = rd32(g, A_249B0);
+  n = rd32(g, S_COUNT_START);
   obj = TRACK;
   do
   {

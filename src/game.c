@@ -293,7 +293,7 @@ int game_setup(struct sr           *g,
 
   /* PROCA and FNe: the drivers' names; !xk% the computer cars */
   for (s = 0; s < 6; s++)
-    load_name(g, A_70B88 + s * 16, s == (uint32_t)slot ? d->name : game_ai_name(g, league, track, (int)s + 1));
+    load_name(g, R_NAMES + s * 16, s == (uint32_t)slot ? d->name : game_ai_name(g, league, track, (int)s + 1));
   wr32(g, A_70BE8, ai);
   return slot;
 }
@@ -371,7 +371,7 @@ void game_demo(struct sr *g)
   for (s = 0; s < 6; s++)     /* PROCA(..., -2) */
   {
     snprintf(name, sizeof name, "Demo Driver %u", (unsigned)s + 1);
-    load_name(g, A_70B88 + s * 16, name);
+    load_name(g, R_NAMES + s * 16, name);
   }
 }
 
@@ -439,7 +439,7 @@ int game_load_video(struct sr *g, const char *dir, const char *path)
       get_name(g, name, D_NAME2);
     else
       snprintf(name, sizeof name, "%s", game_ai_name(g, league, track, (int)s + 1));
-    load_name(g, A_70B88 + s * 16, name);
+    load_name(g, R_NAMES + s * 16, name);
   }
   return 0;
 }
@@ -479,7 +479,7 @@ void game_setup2(struct sr           *g,
   wr32(g, R_ACTIVE + (uint32_t)slot * 4, 0);
   wr8(g, D_STATE + (uint32_t)slot, 1);
   car_params(g, d2, (uint32_t)slot);
-  load_name(g, A_70B88 + (uint32_t)slot * 16, d2->name);
+  load_name(g, R_NAMES + (uint32_t)slot * 16, d2->name);
   put_name(g, D_NAME2, d2->name);    /* $rd% */
 }
 

@@ -185,14 +185,14 @@ static void sparks(struct sr *g, uint32_t car, int32_t kind)
   wr32(g, A_5AFF8, kind);
   if (kind == 1)
   {
-    lr = rd32(g, A_5ACDC);
+    lr = rd32(g, G_CHANNEL);
     snd_attach(g, lr + 4, "EXPLODEMD2");
     snd_attach(g, lr + 2, "EXPLODEMD2");
     snd_control(g, lr + 4, -15, 0x800, 0);
     snd_control(g, lr + 2, -15, 0x600, 0);
-    wr32(g, A_5AE20, 0x1E);
+    wr32(g, G_SKID_MUTE, 0x1E);
   }
-  if (rd32(g, A_5AE20) == 0 && F(CAR_MODEL) != 6)
+  if (rd32(g, G_SKID_MUTE) == 0 && F(CAR_MODEL) != 6)
     S(CAR_INPUT, F(CAR_INPUT) | 2);
   r0 = F(CAR_DRAW_POS);
   r1 = F(CAR_DRAW_POS + 4);
@@ -448,10 +448,10 @@ static void controls(struct sr *g, uint32_t car)
   int32_t  lr;
   uint32_t o;
 
-  r3 = rd32(g, A_5ACD0);
-  if (r3 != 0 && asr(F(CAR_REVS), 6) + rd32(g, A_5ACD8) == 0x384)
+  r3 = rd32(g, G_SABOTAGE);
+  if (r3 != 0 && asr(F(CAR_REVS), 6) + rd32(g, G_SABOTAGE_AT) == 0x384)
   {
-    wr32(g, A_5ACD0, r3 - 1);
+    wr32(g, G_SABOTAGE, r3 - 1);
     bump(g, car);
   }
   r1 = F(CAR_INPUT);
@@ -1277,11 +1277,11 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
   {
     wr32(g, C_COLLIDED, 0x5BA7C); /* STR PC */
     wr32(g, NCARS, -1);
-    wr32(g, A_5C9C4, rd32(g, A_5C9C8));
+    wr32(g, G_LIST_END, rd32(g, G_LIST));
   }
-  p = (uint32_t)rd32(g, A_5C9C4);
+  p = (uint32_t)rd32(g, G_LIST_END);
   wr32(g, p, (int32_t)(car + CAR_X));
-  wr32(g, A_5C9C4, (int32_t)(p + 4));
+  wr32(g, G_LIST_END, (int32_t)(p + 4));
   wr32(g, NCARS, rd32(g, NCARS) + 1);
   wr32(g, G_CAR, (int32_t)car);
   wr32(g, G_AI, ai);
@@ -1322,9 +1322,9 @@ static void particles(struct sr *g)
   int32_t  a1;
   int32_t  a2;
 
-  r2 = rd32(g, A_5AE20) - 1;
+  r2 = rd32(g, G_SKID_MUTE) - 1;
   if (r2 >= 0)
-    wr32(g, A_5AE20, r2);
+    wr32(g, G_SKID_MUTE, r2);
   ip = SPARKS;
   for (fp = SPARK_COUNT - 1; fp >= 0; fp--, ip += SPARK_SIZE)
   {
@@ -1538,7 +1538,7 @@ void car_collide(struct sr *g)
   int32_t  r5;
   int32_t  r6;
 
-  list = (uint32_t)rd32(g, A_5C9C8);
+  list = (uint32_t)rd32(g, G_LIST);
   n = rd32(g, NCARS);
   for (i = 0; i <= n; i++)
   {

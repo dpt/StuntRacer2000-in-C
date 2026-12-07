@@ -1820,7 +1820,7 @@ static void small_glyph(struct sr *g, uint8_t *px, int x, int y, int ch)
   int      r;
   int      c;
 
-  glyph = A_71A54 + (uint32_t)ch * 32;
+  glyph = FONT_SMALL + (uint32_t)ch * 32;
   for (r = 0; r < 8; r++)
   {
     word = (uint32_t)rd32(g, glyph + (uint32_t)r * 4);
@@ -2195,7 +2195,7 @@ static void big(struct sr     *g,
 
   for (t = 0; t < n; t++)
   {
-    glyph = (uint32_t)rd32(g, A_73AB4 + (uint32_t)s[t] * 8);
+    glyph = (uint32_t)rd32(g, FONT_BIG + (uint32_t)s[t] * 8);
     left = (x / 8 + 16 * t) * 2;
     top = ((1023 - (y - 64)) >> 2) - 31;
     for (r = 0; r < 16; r++)

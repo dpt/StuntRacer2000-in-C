@@ -40,9 +40,9 @@ static void human(struct sr *g, int32_t slot, int32_t view)
 /* &24868: forget the objects inserted last frame and empty the depth-sort list. */
 static void world_restart(struct sr *g)
 {
-  wr32(g, A_24394, rd32(g, A_24398));
-  wr32(g, A_2439C, rd32(g, A_243A0));
-  wr32(g, S_COUNT, rd32(g, A_249B0));
+  wr32(g, M_FREE, rd32(g, M_FREE_START));
+  wr32(g, M_SLOTS, rd32(g, M_SLOTS_START));
+  wr32(g, S_COUNT, rd32(g, S_COUNT_START));
   model_sort_reset(g);
 }
 
@@ -1078,8 +1078,8 @@ static void race_setup(struct sr *g, int32_t full)
   wr32(g, V_BASE, rd32(g, (uint32_t)rd32(g, A_703EC)));
   wr32(g, R_START_SIGN, 3);
   wr32(g, A_6FC54, rd32(g, A_7BDD4));
-  wr32(g, A_5ACD0, rd32(g, D_SABOTAGE));
-  wr32(g, A_5ACD8, rd32(g, D_SABOTAGE_AT));
+  wr32(g, G_SABOTAGE, rd32(g, D_SABOTAGE));
+  wr32(g, G_SABOTAGE_AT, rd32(g, D_SABOTAGE_AT));
   for (i = 0; i < sizeof zero / sizeof zero[0]; i++)
     wr32(g, zero[i], 0);
   wr8(g, A_70B49, 0);

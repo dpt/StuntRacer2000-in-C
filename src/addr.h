@@ -164,15 +164,15 @@
 #define A_2437C 0x2437Cu
 #define A_2438C 0x2438Cu
 #define A_24390 0x24390u
-#define A_24394 0x24394u
-#define A_24398 0x24398u
-#define A_2439C 0x2439Cu
-#define A_243A0 0x243A0u
+#define M_FREE 0x24394u  /* where the next model copy goes */
+#define M_FREE_START 0x24398u  /* M_FREE at the start of a frame */
+#define M_SLOTS 0x2439Cu  /* models in MODELS; the cars' and objects' copies follow */
+#define M_SLOTS_START 0x243A0u  /* M_SLOTS at the start of a frame */
 #define A_243A8 0x243A8u
 #define A_243AC 0x243ACu
 #define A_243B4 0x243B4u
 #define A_24480 0x24480u
-#define A_249B0 0x249B0u
+#define S_COUNT_START 0x249B0u  /* the track objects before the cars' */
 #define A_255C8 0x255C8u
 #define A_255CC 0x255CCu
 #define A_25B58 0x25B58u
@@ -218,18 +218,17 @@
 #define A_5ACA4 0x5ACA4u
 #define A_5ACA8 0x5ACA8u
 #define A_5ACC4 0x5ACC4u
-#define A_5ACD0 0x5ACD0u
-#define A_5ACD8 0x5ACD8u
-#define A_5ACDC 0x5ACDCu
+#define G_SABOTAGE 0x5ACD0u  /* sabotages left (from the recording) */
+#define G_SABOTAGE_AT 0x5ACD8u  /* the revs offset that sets off a sabotage */
+#define G_CHANNEL 0x5ACDCu  /* the car sounds' channel base: 0, or 4 for player 2 */
 #define A_5ACE0 0x5ACE0u
-#define A_5AE20 0x5AE20u
+#define G_SKID_MUTE 0x5AE20u  /* frames the skids stay muted after a crash */
 #define A_5AE24 0x5AE24u
 #define A_5AE28 0x5AE28u
 #define A_5AF04 0x5AF04u
 #define A_5AFF8 0x5AFF8u
 #define A_5B9D4 0x5B9D4u
-#define A_5B9D8 0x5B9D8u
-#define A_5B9DC 0x5B9DCu
+#define V_DOPPLER 0x5B9D8u  /* each player's distance to the car heard, for the Doppler shift */
 #define A_5B9E4 0x5B9E4u
 #define A_5B9EC 0x5B9ECu
 #define A_5B9F0 0x5B9F0u
@@ -238,8 +237,8 @@
 #define A_5B9FC 0x5B9FCu
 #define A_5BA00 0x5BA00u
 #define A_5BA04 0x5BA04u
-#define A_5C9C4 0x5C9C4u
-#define A_5C9C8 0x5C9C8u
+#define G_LIST_END 0x5C9C4u  /* the end of the car list */
+#define G_LIST 0x5C9C8u  /* the car list: pointers to each car's CAR_X */
 #define A_5CE7C 0x5CE7Cu
 #define A_5CF48 0x5CF48u
 #define A_5CF4C 0x5CF4Cu
@@ -348,7 +347,7 @@
 #define A_70B78 0x70B78u
 #define A_70B7C 0x70B7Cu
 #define A_70B80 0x70B80u
-#define A_70B88 0x70B88u
+#define R_NAMES 0x70B88u  /* driver names, 16 bytes each (ASCII - 32) */
 #define A_70BE8 0x70BE8u
 #define A_70C1C 0x70C1Cu
 #define A_70C30 0x70C30u
@@ -362,8 +361,8 @@
 #define A_710E4 0x710E4u
 #define A_710EC 0x710ECu
 #define A_715D4 0x715D4u
-#define A_71A54 0x71A54u
-#define A_73AB4 0x73AB4u
+#define FONT_SMALL 0x71A54u  /* the small font: 8x8, 32 bytes a glyph */
+#define FONT_BIG 0x73AB4u  /* the big font's glyph table: 16x16, AND and OR masks */
 #define A_73AB8 0x73AB8u
 #define R_INPUTS 0x7503Cu  /* players reading the keys */
 #define A_75044 0x75044u
