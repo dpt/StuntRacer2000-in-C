@@ -945,7 +945,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
         wr8(g, R_ACTIVE + (uint32_t)s * 4, 2);
         wr8(g, D_STATE + (uint32_t)s, 2);
         wr32(g, car + CAR_FREE, 1);
-        wr32(g, car + CAR_MODEL, 9);
+        wr32(g, car + CAR_MODEL, PARKED_MODEL);
         wr32(g, car + CAR_X, x);
         wr32(g, car + CAR_Y, z);
         wr32(g, car + CAR_SLOT, s);

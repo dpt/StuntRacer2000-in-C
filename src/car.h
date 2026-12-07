@@ -20,6 +20,8 @@ struct sr;
 #define SPARK_LIFE 0x18u
 
 #define NITRO_FULL 0x1400 /* CAR_NITRO when the nitro is all used */
+#define WRECK_MODEL 6    /* CAR_MODEL once the car is wrecked */
+#define PARKED_MODEL 9   /* CAR_MODEL of a car parked at a Killer spare place */
 
 /* Car record offsets (bytes). Words unless noted. */
 enum

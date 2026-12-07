@@ -40,6 +40,9 @@ enum
   SURF_SQUARE     = -51  /* the big square (233) */
 };
 
+/* Track types (G_TERRAIN, G_TYPE): the trailer's byte +4. */
+enum { TERRAIN_COUNTRY, TERRAIN_ARCTIC, TERRAIN_DESERT, TERRAIN_LUNAR };
+
 void world_probe(struct sr *g, int32_t x, int32_t y, int32_t z);
 void world_insert(struct sr *g,
                   int32_t    a0,

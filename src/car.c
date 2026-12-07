@@ -194,7 +194,7 @@ static void sparks(struct sr *g, uint32_t car, int32_t kind)
     snd_control(g, lr + 2, -15, 0x600, 0);
     wr32(g, G_SKID_MUTE, 0x1E);
   }
-  if (rd32(g, G_SKID_MUTE) == 0 && F(CAR_MODEL) != 6)
+  if (rd32(g, G_SKID_MUTE) == 0 && F(CAR_MODEL) != WRECK_MODEL)
     S(CAR_INPUT, F(CAR_INPUT) | 2);
   r0 = F(CAR_DRAW_POS);
   r1 = F(CAR_DRAW_POS + 4);
@@ -739,10 +739,10 @@ L5C3EC:
   }
   switch (rd32(g, G_TYPE))
   {
-  case 0:
+  case TERRAIN_COUNTRY:
     k = 1;
     break;
-  case 2:
+  case TERRAIN_DESERT:
     k = 0;
     break;
   default:
@@ -774,7 +774,7 @@ static void move(struct sr *g, uint32_t car)
 
   for (;;)
   {
-    if (F(CAR_AIR) < 1 && F(CAR_MODEL) != 9)
+    if (F(CAR_AIR) < 1 && F(CAR_MODEL) != PARKED_MODEL)
     {
       if (F(CAR_FREE) != 0 && F(CAR_BUMPED) != 0)
         goto L5C140;
@@ -792,7 +792,7 @@ static void move(struct sr *g, uint32_t car)
     }
     if (rd32(g, G_LOOP) < 0)   /* &5C0AC: airborne tumble */
     {
-      r2 = rd32(g, G_TYPE) == 3 ? 0x2800 : 0xA000;
+      r2 = rd32(g, G_TYPE) == TERRAIN_LUNAR ? 0x2800 : 0xA000;
       r1 = F(CAR_PITCH);
       if (r1 > CAR_TURN / 4)
         r2 = -r2;
@@ -810,7 +810,7 @@ static void move(struct sr *g, uint32_t car)
       S(CAR_YAW, wrap(F(CAR_YAW) + F(CAR_YAW_RATE)));
     }
 L5C140:
-    if (F(CAR_MODEL) == 9 || rd32(g, G_LOOP) >= 0)
+    if (F(CAR_MODEL) == PARKED_MODEL || rd32(g, G_LOOP) >= 0)
       goto L5C36C;
     S(CAR_SKID, 0);
     lr = F(CAR_SQUASH);
@@ -843,9 +843,9 @@ L5C140:
     if (sl == SURF_GATE_X2 || sl == SURF_GATE_HALF)
       r7 = shl(r7, 2);
     r8 = rd32(g, G_TYPE);
-    if (r8 == 3)
+    if (r8 == TERRAIN_LUNAR)
       r7 -= asr(r7, 2);
-    if (r8 == 1)
+    if (r8 == TERRAIN_ARCTIC)
       r7 -= asr(r7, 3);
     r6 = r7 - shl(r6, 2);
     if (r6 >= 0)
@@ -950,7 +950,7 @@ L5C36C:
       if (t == SURF_BUMP)
         r8 = 0x1000;
       r8 = t == SURF_BANK ? r7 - 0x14000 : r7 - r8;
-      lr = rd32(g, G_TYPE) == 3 ? 0x4000 : 0x10000;
+      lr = rd32(g, G_TYPE) == TERRAIN_LUNAR ? 0x4000 : 0x10000;
       if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
         lr += asr(lr, 1);
       if (r3 >= r8)
@@ -1016,12 +1016,12 @@ static void crash(struct sr *g, uint32_t car, int32_t sb)
 {
   int32_t r1;
 
-  if (F(CAR_MODEL) == 9)
+  if (F(CAR_MODEL) == PARKED_MODEL)
     return;
   S(CAR_VIEW, 3);
   if (sb == 1)
   {
-    S(CAR_MODEL, 6);
+    S(CAR_MODEL, WRECK_MODEL);
     S(CAR_AIR, 1);
     S(CAR_VZ, -0x40001);
     S(CAR_FREE, 1);
@@ -1147,12 +1147,12 @@ L5CB34:
   if (F(CAR_AIR) == 1)
     return;
   r5 = F(CAR_SPEED);
-  r1 = rd32(g, G_TYPE) == 0 ? 6 : 5;
+  r1 = rd32(g, G_TYPE) == TERRAIN_COUNTRY ? 6 : 5;
   for (i = 0; i < 3; i++)
     if (rd32(g, P_LEFT + (uint32_t)i * 8) == 1)
       r5 -= asr(r5, r1);
   r2 = sin_at(g, idx(F(CAR_PITCH)));
-  r5 += rd32(g, G_TYPE) == 3 ? asr(r2, 2) : r2;
+  r5 += rd32(g, G_TYPE) == TERRAIN_LUNAR ? asr(r2, 2) : r2;
   S(CAR_SPEED, r5);
   if (rd32(g, P_CENTRE) == SURF_BANK)
   {
@@ -1212,7 +1212,7 @@ static void draw(struct sr *g, uint32_t car)
   r4 = asr(F(CAR_X), 10);
   r5 = asr(F(CAR_Y), 10);
   r6 = asr(F(CAR_Z), 10);
-  ip = (F(CAR_MODEL) == 9 ? 0x300 : 0x80) - asr(F(CAR_SQUASH), 4);
+  ip = (F(CAR_MODEL) == PARKED_MODEL ? 0x300 : 0x80) - asr(F(CAR_SQUASH), 4);
   r6 -= asr(cos_at(g, (uint32_t)r2) * ip, 12);
   sb = sin_at(g, (uint32_t)r2);
   r5 += asr(ip * (sb * cos_at(g, (uint32_t)r1)), 24);
@@ -1422,7 +1422,7 @@ static void bump_pair(struct sr *g,
   int      pass;
   int      far;
 
-  lr = (rd32(g, a + CAR_MODEL) == 9 || rd32(g, b + CAR_MODEL) == 9) ? 0x600000 : 0x200000;
+  lr = (rd32(g, a + CAR_MODEL) == PARKED_MODEL || rd32(g, b + CAR_MODEL) == PARKED_MODEL) ? 0x600000 : 0x200000;
   r4 = shl(ax, 3);
   r5 = shl(ay, 3);
   r6 = shl(az, 3);
