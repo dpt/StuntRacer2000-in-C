@@ -137,7 +137,7 @@ static void second(struct sr *g, uint32_t base)
   {
     if (rd32(g, R_STATE) != 7)
       return;
-    if (rd32(g, A_701BC) != 0xFF)  /* &708F4 */
+    if (rd32(g, A_701BC) != TIMER_OFF)  /* &708F4 */
       scr = base;
     lives(g, 1, scr + (rd32(g, A_7046C) != 0 ? 0x80u : (uint32_t)rd32(g, A_70C1C)));
     return;
@@ -302,7 +302,7 @@ void hud_draw(struct sr *g)
   }
   if (rd32(g, R_STATE) == 7)
   {
-    lives(g, 0, rd32(g, A_701B8) != 0xFF ? base : scr);
+    lives(g, 0, rd32(g, A_701B8) != TIMER_OFF ? base : scr);
   }
   else
   {

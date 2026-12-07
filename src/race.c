@@ -14,6 +14,9 @@
 #include "world.h"
 
 
+/* car_reset's `which` for every car. */
+#define ALL_CARS 0xFF
+
 static void car_reset(struct sr *g, int32_t full, int32_t which);
 
 static uint32_t car_at(struct sr *g, int32_t slot)
@@ -646,10 +649,10 @@ static void killer(struct sr *g)
   {
     timer = A_701B8 + (uint32_t)p * 4;
     t = rd32(g, timer);
-    if (t == 0xFF)
+    if (t == TIMER_OFF)
       continue;
     t--;
-    wr32(g, timer, t < 0 ? 0xFF : t);
+    wr32(g, timer, t < 0 ? TIMER_OFF : t);
     if (t >= 0)
       continue;
     if (out(g, p, 1) > 0 || rd32(g, A_6FB18) > 0)
@@ -658,7 +661,7 @@ static void killer(struct sr *g)
         continue;
       return;
     }
-    if (rd32(g, A_701B8 + (uint32_t)(1 - p) * 4) != 0xFF)
+    if (rd32(g, A_701B8 + (uint32_t)(1 - p) * 4) != TIMER_OFF)
       out(g, 1 - p, 0);
     wr32(g, A_7504C, 0);
     return;
@@ -705,16 +708,16 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
       }
       if (rd32(g, A_6FCA4) != 0)
         killer(g);
-      a = rd32(g, car_at(g, rd32(g, R_P1)) + 0xFC);
-      b = rd32(g, R_PLAYERS) == 1 ? 0xFF : rd32(g, car_at(g, rd32(g, R_P2)) + 0xFC);
+      a = rd32(g, car_at(g, rd32(g, R_P1)) + CAR_WRECK);
+      b = rd32(g, R_PLAYERS) == 1 ? 0xFF : rd32(g, car_at(g, rd32(g, R_P2)) + CAR_WRECK);
       if (a != 0 && b != 0 && rd32(g, A_6FCA4) != 1 && rd32(g, A_6FB18) != 1 &&
-          rd32(g, A_701AC) == 0xFF)  /* &6F57C */
+          rd32(g, A_701AC) == TIMER_OFF)  /* &6F57C */
         wr32(g, A_701AC, 0x3C);
       if (rd32(g, A_6FCA4) == 1)   /* &6F5A8 */
       {
-        if (a != 0 && rd32(g, A_701B8) == 0xFF)
+        if (a != 0 && rd32(g, A_701B8) == TIMER_OFF)
           wr32(g, A_701B8, 0x32);
-        if (b != 0 && rd32(g, A_701BC) == 0xFF)
+        if (b != 0 && rd32(g, A_701BC) == TIMER_OFF)
           wr32(g, A_701BC, 0x32);
       }
       if (rd8(g, A_5A851) == 1)
@@ -779,7 +782,7 @@ static void countdown(struct sr *g)
     snd_control(g, ch, -15, rd32(g, A_6FCC4), -1);
   }
   wr32(g, V_BANK, 0);
-  car_reset(g, 0, 0xFF);
+  car_reset(g, 0, ALL_CARS);
   race_step(g, 0, 0);
   wr32(g, V_BANK, 0);
   hud_start(g, rd32(g, A_70410));
@@ -790,7 +793,7 @@ static void countdown(struct sr *g)
     return;
   wr32(g, A_70410, rd32(g, A_70410) - 1);
   if (rd32(g, A_70410) < 0)
-    car_reset(g, 0, 0xFF);
+    car_reset(g, 0, ALL_CARS);
 }
 
 int race_loop(struct sr *g)
@@ -844,7 +847,7 @@ int race_loop(struct sr *g)
     if (c == 0)
       wr32(g, A_7504C, 0);
   }
-  else if (c != 0xFF)
+  else if (c != TIMER_OFF)
   {
     wr32(g, A_701AC, c - 1);
   }
@@ -903,10 +906,10 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
 
   wr32(g, A_6E9B0, full);
   wr32(g, A_6E9B4, which);
-  start = full == 0 ? 0x54 : 0;
+  start = full == 0 ? CAR_INPUT : 0;
   wr32(g, A_6E9E8, rd32(g, A_6E9F0));
-  s = which == 0xFF ? 6 : which;
-  last = which == 0xFF ? 0 : which;
+  s = which == ALL_CARS ? 6 : which;
+  last = which == ALL_CARS ? 0 : which;
   for (; s >= last; s--)
   {
     if (s == rd32(g, R_P1))
@@ -916,13 +919,13 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     car = car_at(g, s);
     for (off = start; off < CAR_SIZE; off += 4)
     {
-      if (off == 0x18)
+      if (off == CAR_VIEW)
         v = rd32(g, A_6FCA4) != 0 ? 2 : 0;
-      else if (off == 0x3C)
+      else if (off == CAR_CAM + 4)
         v = rd32(g, A_6FB50) == 0 ? 0x154 : 0x108;
-      else if (off == 0xF0 && start == 0)
+      else if (off == CAR_ZOOM && start == 0)
         v = 0xB;
-      else if (off == 0xF0)
+      else if (off == CAR_ZOOM)
         continue;
       else
         v = 0;
@@ -979,9 +982,9 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     wr32(g, car + 0xA8, rd32(g, A_6FB6C + i));
     wr32(g, car + 0xAC, rd32(g, A_6FB84 + i));
     wr32(g, car + CAR_DAMAGE, rd32(g, A_6FB9C + i));
-    wr32(g, car + 0x100, rd32(g, A_6FBB4 + i));
-    wr32(g, car + 0x104, rd32(g, A_6FBCC + i));
-    wr32(g, car + 0x108, rd32(g, A_6FBE4 + i));
+    wr32(g, car + CAR_GEARS, rd32(g, A_6FBB4 + i));
+    wr32(g, car + CAR_GEARS + 4, rd32(g, A_6FBCC + i));
+    wr32(g, car + CAR_GEARS + 8, rd32(g, A_6FBE4 + i));
     wr32(g, car + CAR_GEARS + 12, rd32(g, A_6FBFC + i));
   }
 }
@@ -1052,7 +1055,7 @@ static void race_setup(struct sr *g, int32_t full)
   };
   size_t i;
 
-  car_reset(g, full, 0xFF);
+  car_reset(g, full, ALL_CARS);
   wr32(g, R_P1_STREAM, rd32(g, R_P1));
   wr32(g, R_P2_STREAM, rd32(g, R_P2));
   wr32(g, A_75B0C, 0);
@@ -1083,9 +1086,9 @@ static void race_setup(struct sr *g, int32_t full)
   wr8(g, A_70B4D, 0);
   wr8(g, A_70B48, 0x14);
   wr8(g, A_70B4C, 0x14);
-  wr32(g, A_701AC, 0xFF);
-  wr32(g, A_701BC, 0xFF);
-  wr32(g, A_701B8, 0xFF);
+  wr32(g, A_701AC, TIMER_OFF);
+  wr32(g, A_701BC, TIMER_OFF);
+  wr32(g, A_701B8, TIMER_OFF);
 }
 
 void race_rewind(struct sr *g)
@@ -1101,7 +1104,7 @@ int race_start(struct sr *g)
 
 
   car_wipe(g);
-  car_reset(g, 1, 0xFF);
+  car_reset(g, 1, ALL_CARS);
   wr32(g, A_6FC80, 0);
   m = rd32(g, R_STATE);
   wr32(g, A_6FB18, m == 3 || m == 4 || m == 5 || m == 10 || m == 11);
@@ -1132,6 +1135,6 @@ int race_resume(struct sr *g)
    */
   if (rd32(g, A_6FCC8) != 0)
     wr32(g, A_70414, -1);
-  car_reset(g, 0, 0xFF);
+  car_reset(g, 0, ALL_CARS);
   return 1;
 }
