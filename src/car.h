@@ -66,8 +66,10 @@ enum
   CAR_YAW_RATE = 0xDC,
   CAR_LAST_VX = 0xE0, /* +E0..+E4: the velocity at the start of the update */
   CAR_LAST_VY = 0xE4,
+  CAR_SLIDE = 0xE8, /* slide built up by steering at speed; turns the yaw and sounds the skid */
   CAR_REVS = 0xEC,
   CAR_ZOOM = 0xF0,  /* camera distance */
+  CAR_SINK = 0xF4,  /* the ground's height less the car's on touching down: below 0, the step sank it */
   CAR_SLOT = 0xF8,  /* the car's grid slot */
   CAR_WRECK = 0xFC, /* crash counter, 0 when racing */
   CAR_GEARS = 0x100,  /* +100..+10C gear change speeds; a wreck's track camera point */

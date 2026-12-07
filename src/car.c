@@ -624,7 +624,7 @@ L5BE18:
   lr = r8 * asr(sb, 8);
   r2 += asr(lr, 5);
   r2 += asr(lr, 6);
-  r2 = wrap(r2 + asr(F(0xE8), 4));
+  r2 = wrap(r2 + asr(F(CAR_SLIDE), 4));
   if (r8 <= 0x1000 && r8 >= -0x1000)
     r2 = snap(r2);
   S(CAR_YAW, r2);    /* &5BF70 */
@@ -814,8 +814,8 @@ L5C140:
     lr = F(CAR_SQUASH);
     lr -= asr(lr, 2);
     S(CAR_SQUASH, lr);
-    r7 = F(0xE8);
-    S(0xE8, r7 - asr(r7, 2));
+    r7 = F(CAR_SLIDE);
+    S(CAR_SLIDE, r7 - asr(r7, 2));
     if (F(CAR_AIR) > 0)
       goto L5C36C;
     /* Grip: blend the velocity towards the last frame's when sliding. */
@@ -882,7 +882,7 @@ L5C140:
     if (fp < -0x200000)
       fp = -0x200001;
     wr32(g, A_5CF4C, fp);
-    S(0xE8, F(0xE8) + fp);
+    S(CAR_SLIDE, F(CAR_SLIDE) + fp);
     if (F(CAR_PITCH) == 0)
     {
       r1 = car_angle(g, asr(r5, 4), asr(r4, 4), 0x5C2F4);
@@ -936,7 +936,7 @@ L5C36C:
     probe_ground(g, car);
 
     /* &5C650: height against the ground. */
-    S(0xF4, 0);
+    S(CAR_SINK, 0);
     t = rd32(g, P_CENTRE);
     S(CAR_SURFACE, t);
     r6 = F(CAR_VZ);
@@ -953,7 +953,7 @@ L5C36C:
         lr += asr(lr, 1);
       if (r3 >= r8)
       {
-        S(0xF4, r7 - r3);
+        S(CAR_SINK, r7 - r3);
         r3 = r7;
         S(CAR_AIR, F(CAR_AIR) - 1);
         S(CAR_Z, r3);
@@ -1071,7 +1071,7 @@ static void collide(struct sr *g, uint32_t car)
     lr = 0x200000;
   if (lr > 0x200000)
     lr = 0x200000;
-  if ((int64_t)F(0xF4) + lr < 0 || is_wall(r4))
+  if ((int64_t)F(CAR_SINK) + lr < 0 || is_wall(r4))
     goto L5CA1C;
   r4 = rd32(g, P_LEFT);
   if (is_wall(r4))
