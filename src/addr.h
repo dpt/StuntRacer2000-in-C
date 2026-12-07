@@ -125,7 +125,7 @@
 
 #define G_CAR 0x5BF58u /* car being updated */
 #define G_AI 0x5BF68u /* r1 of the call: 1 for computer cars */
-#define G_MODE 0x5C9D0u /* copy of [&5ACC4]: 0..3, game mode */
+#define G_TYPE 0x5C9D0u /* copy of G_TERRAIN: 3 (Lunar) has low gravity */
 #define G_LOOP 0x5C500u /* extra substeps left, -1 when none */
 #define G_RETRY 0x5C4FCu /* set (to a PC value) after a probe retry */
 #define G_PROBE 0x5ACE8u /* probe point and wheel offsets */
@@ -215,16 +215,15 @@
 #define A_3CA60 0x3CA60u
 #define A_4AFF0 0x4AFF0u
 #define A_5A5D8 0x5A5D8u
-#define A_5ACA4 0x5ACA4u
+#define G_SOUND 0x5ACA4u  /* 1 when the cars make sounds; 0 while paused */
 #define A_5ACA8 0x5ACA8u
-#define A_5ACC4 0x5ACC4u
+#define G_TERRAIN 0x5ACC4u  /* the track's type (trailer +4): 0 Country, 1 Arctic, 2 Desert, 3 Lunar */
 #define G_SABOTAGE 0x5ACD0u  /* sabotages left (from the recording) */
 #define G_SABOTAGE_AT 0x5ACD8u  /* the revs offset that sets off a sabotage */
 #define G_CHANNEL 0x5ACDCu  /* the car sounds' channel base: 0, or 4 for player 2 */
-#define A_5ACE0 0x5ACE0u
+#define G_KILLER 0x5ACE0u  /* 1 in Killer */
 #define G_SKID_MUTE 0x5AE20u  /* frames the skids stay muted after a crash */
-#define A_5AE24 0x5AE24u
-#define A_5AE28 0x5AE28u
+#define G_SPARK_SEED 0x5AE24u  /* 2 words: the sparks' random generator */
 #define A_5AF04 0x5AF04u
 #define A_5AFF8 0x5AFF8u
 #define A_5B9D4 0x5B9D4u
@@ -271,8 +270,8 @@
 #define A_6F050 0x6F050u
 #define A_6F054 0x6F054u
 #define A_6F058 0x6F058u
-#define A_6F188 0x6F188u
-#define A_6F198 0x6F198u
+#define R_RESET_SOUND 0x6F188u  /* 1 to sound Transport on a reset */
+#define R_RESET_PITCH 0x6F198u  /* the Transport pitch */
 #define A_6F72C 0x6F72Cu
 #define A_6F730 0x6F730u
 #define A_6F738 0x6F738u
@@ -304,7 +303,7 @@
 #define A_6FC80 0x6FC80u
 #define A_6FCA0 0x6FCA0u
 #define R_KILLER 0x6FCA4u  /* 1 in Killer's timed mode */
-#define A_6FCC4 0x6FCC4u
+#define R_START_PITCH 0x6FCC4u  /* the Start voice's pitch */
 #define R_HAS_START 0x6FCC8u  /* 1 when the race opens under the start sign */
 #define R_END_TIMER 0x701ACu  /* the end-of-race countdown */
 #define R_LIVES 0x701B0u  /* Killer: each player's lives */
@@ -364,8 +363,7 @@
 #define R_STREAM_POS 0x750C0u  /* each slot's current step */
 #define A_750D8 0x750D8u
 #define A_751F0 0x751F0u
-#define A_753E4 0x753E4u
-#define A_753E8 0x753E8u
+#define R_KEYS 0x753E4u  /* each player's control bits read this frame */
 #define A_753EC 0x753ECu
 #define A_75B0C 0x75B0Cu
 #define D_STATE 0x7BCCCu  /* 6 bytes: 0 not racing, 1 follows its stream, 2 parked (Killer) */

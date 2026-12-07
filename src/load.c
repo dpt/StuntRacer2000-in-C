@@ -238,7 +238,7 @@ int load_race(struct sr  *g,
   wr32(g, R_ANIM_SPEED, rd32(g, TRAILER + 8)); /* animation speed */
   wr32(g, A_6FCA0, rd8(g, TRAILER + 12));
   wr32(g, R_TRACK_LAPS, rd8(g, TRAILER + 13));
-  wr32(g, A_5ACC4, rd8(g, TRAILER + 4));  /* PROCq: !Ca% = ?Ma% */
+  wr32(g, G_TERRAIN, rd8(g, TRAILER + 4));  /* PROCq: !Ca% = ?Ma% */
   for (j = 0; j < 20; j += 4)   /* the checkpoint order */
     wr32(g, R_CHECKPOINTS + j, rd32(g, TRAILER + 64 + j));
   load_cars(g);

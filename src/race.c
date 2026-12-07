@@ -56,7 +56,7 @@ void race_view(struct sr *g, uint32_t cam)
   int32_t slot;
 
   wr32(g, cam + CAR_VIEW, 2);
-  wr32(g, A_5ACA4, 1);
+  wr32(g, G_SOUND, 1);
   world_restart(g);
   wr32(g, C_COLLIDED, 0);
   for (slot = 0; slot < 6; slot++)
@@ -301,10 +301,10 @@ static void race_inputs(struct sr *g, int32_t play)
   if (rd32(g, R_LIVE) != 0)
   {
     if (rd32(g, D_P2_LEADS) == 0 && rd32(g, R_INPUTS) != 1)
-      wr32(g, A_753E8, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
-    wr32(g, A_753E4, device(g, 0, (uint32_t)rd32(g, R_P1_STREAM)));
+      wr32(g, R_KEYS + 4, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
+    wr32(g, R_KEYS, device(g, 0, (uint32_t)rd32(g, R_P1_STREAM)));
     if (rd32(g, D_P2_LEADS) != 0)
-      wr32(g, A_753E8, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
+      wr32(g, R_KEYS + 4, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
   }
   if (rd32(g, A_753EC) == 1)
   {
@@ -327,9 +327,9 @@ static void race_inputs(struct sr *g, int32_t play)
   }
   if (rd32(g, R_LIVE) != 0 && rd32(g, R_INPUTS) != 0)
   {
-    wr32(g, R_BITS + (uint32_t)rd32(g, R_P1_STREAM) * 4, rd32(g, A_753E4));
+    wr32(g, R_BITS + (uint32_t)rd32(g, R_P1_STREAM) * 4, rd32(g, R_KEYS));
     if (rd32(g, R_INPUTS) != 1)
-      wr32(g, R_BITS + (uint32_t)rd32(g, R_P2_STREAM) * 4, rd32(g, A_753E8));
+      wr32(g, R_BITS + (uint32_t)rd32(g, R_P2_STREAM) * 4, rd32(g, R_KEYS + 4));
   }
 }
 
@@ -577,10 +577,10 @@ static void reset_tile(struct sr *g, int32_t p)
   wr32(g, car + CAR_Z, rd32(g, src + 8));
   wr32(g, car + CAR_LAST_Z, rd32(g, src + 8));
   wr32(g, A_6F04C, rd32(g, A_6F04C) + 4);
-  if (rd32(g, A_6F188) != 0)
+  if (rd32(g, R_RESET_SOUND) != 0)
   {
     snd_attach(g, rd32(g, R_CHANNEL) + 4, "Transport"); /* &6F18C */
-    snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, A_6F198), -1);
+    snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, R_RESET_PITCH), -1);
   }
 }
 
@@ -733,7 +733,7 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
           lap_check(g, 1);
       }
     }
-    wr32(g, A_5ACA4, 1 - rd32(g, A_6F058));
+    wr32(g, G_SOUND, 1 - rd32(g, A_6F058));
     race_step(g, rd32(g, A_6F054), 1);
   }
 }
@@ -779,7 +779,7 @@ static void countdown(struct sr *g)
     wr32(g, R_START_FRAMES, 10);
     ch = rd32(g, R_CHANNEL) + 4;
     snd_attach(g, ch, "Start");
-    snd_control(g, ch, -15, rd32(g, A_6FCC4), -1);
+    snd_control(g, ch, -15, rd32(g, R_START_PITCH), -1);
   }
   wr32(g, V_BANK, 0);
   car_reset(g, 0, ALL_CARS);
@@ -1109,10 +1109,10 @@ int race_start(struct sr *g)
   m = rd32(g, R_STATE);
   wr32(g, R_REPLAY, m == 3 || m == 4 || m == 5 || m == 10 || m == 11);
   wr32(g, R_KILLER, m == 7 || (rd32(g, R_REPLAY) == 1 && rd32(g, D_KIND) == 7));
-  wr32(g, A_5ACE0, rd32(g, R_KILLER) == 1);
+  wr32(g, G_KILLER, rd32(g, R_KILLER) == 1);
   wr32(g, R_HAS_START, m == 1 || m == 2 || m == 6 || m == 7 || m == 8 || m == 9);
   wr32(g, R_SHOW_LAPS, m == 0 || m == 2);
-  wr32(g, A_5ACA4, 1);
+  wr32(g, G_SOUND, 1);
   if (rd32(g, A_6FC5C) != 0)
     return 0;
   race_setup(g, 1);

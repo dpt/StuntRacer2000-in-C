@@ -417,7 +417,7 @@ void view_draw(struct sr *g,
     armlet_call(g, (uint32_t)rd32(g, V_DASH), split ? screen - 128 * ARC_ROW : screen, (uint32_t)gear, 0);
     needles(g, car, split);
   }
-  if (rd32(g, A_5ACA4) != 1)
+  if (rd32(g, G_SOUND) != 1)
     engine_sound(g);
   if (rd32(g, V_RADAR) == 1)
     radar(g, split);

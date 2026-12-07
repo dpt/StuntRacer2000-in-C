@@ -211,13 +211,13 @@ static void sparks(struct sr *g, uint32_t car, int32_t kind)
       wr32(g, r3, r0);
       wr32(g, r3 + 4, r1);
       wr32(g, r3 + 8, r2);
-      r6 = (uint32_t)rd32(g, A_5AE24);
-      r7 = (uint32_t)rd32(g, A_5AE28);
+      r6 = (uint32_t)rd32(g, G_SPARK_SEED);
+      r7 = (uint32_t)rd32(g, G_SPARK_SEED + 4);
       r8 = r6 + ror(r7, r6);
       r6 = r7 ^ ror(r8, r6);
       r7 = r8 ^ ror(r6, r8);
-      wr32(g, A_5AE24, (int32_t)r6);
-      wr32(g, A_5AE28, (int32_t)r7);
+      wr32(g, G_SPARK_SEED, (int32_t)r6);
+      wr32(g, G_SPARK_SEED + 4, (int32_t)r7);
       ip = asr((int32_t)r6, 11) & 0xFFF;
       lr = asr((int32_t)r7, 11) & 0xFFF;
       ip = (ip + asr(ip, 2) + asr(ip, 3)) & ~3;
@@ -735,7 +735,7 @@ L5C3EC:
       if (rd32(g, P_LEFT + (uint32_t)i * 8) <= -50)
         wr32(g, P_LEFT + (uint32_t)i * 8, 0);
   }
-  switch (rd32(g, G_MODE))
+  switch (rd32(g, G_TYPE))
   {
   case 0:
     k = 1;
@@ -790,7 +790,7 @@ static void move(struct sr *g, uint32_t car)
     }
     if (rd32(g, G_LOOP) < 0)   /* &5C0AC: airborne tumble */
     {
-      r2 = rd32(g, G_MODE) == 3 ? 0x2800 : 0xA000;
+      r2 = rd32(g, G_TYPE) == 3 ? 0x2800 : 0xA000;
       r1 = F(CAR_PITCH);
       if (r1 > CAR_TURN / 4)
         r2 = -r2;
@@ -840,7 +840,7 @@ L5C140:
       r7 = asr(r7, 6);
     if (sl == SURF_GATE_X2 || sl == SURF_GATE_HALF)
       r7 = shl(r7, 2);
-    r8 = rd32(g, G_MODE);
+    r8 = rd32(g, G_TYPE);
     if (r8 == 3)
       r7 -= asr(r7, 2);
     if (r8 == 1)
@@ -948,7 +948,7 @@ L5C36C:
       if (t == SURF_BUMP)
         r8 = 0x1000;
       r8 = t == SURF_BANK ? r7 - 0x14000 : r7 - r8;
-      lr = rd32(g, G_MODE) == 3 ? 0x4000 : 0x10000;
+      lr = rd32(g, G_TYPE) == 3 ? 0x4000 : 0x10000;
       if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
         lr += asr(lr, 1);
       if (r3 >= r8)
@@ -1145,12 +1145,12 @@ L5CB34:
   if (F(CAR_AIR) == 1)
     return;
   r5 = F(CAR_SPEED);
-  r1 = rd32(g, G_MODE) == 0 ? 6 : 5;
+  r1 = rd32(g, G_TYPE) == 0 ? 6 : 5;
   for (i = 0; i < 3; i++)
     if (rd32(g, P_LEFT + (uint32_t)i * 8) == 1)
       r5 -= asr(r5, r1);
   r2 = sin_at(g, idx(F(CAR_PITCH)));
-  r5 += rd32(g, G_MODE) == 3 ? asr(r2, 2) : r2;
+  r5 += rd32(g, G_TYPE) == 3 ? asr(r2, 2) : r2;
   S(CAR_SPEED, r5);
   if (rd32(g, P_CENTRE) == SURF_BANK)
   {
@@ -1272,7 +1272,7 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
 {
   uint32_t p;
 
-  wr32(g, G_MODE, rd32(g, A_5ACC4));
+  wr32(g, G_TYPE, rd32(g, G_TERRAIN));
   if (rd32(g, C_COLLIDED) == 0)
   {
     wr32(g, C_COLLIDED, 0x5BA7C); /* STR PC */
@@ -1293,7 +1293,7 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
   S(CAR_LAST_Z, F(CAR_Z));
   S(CAR_LAST_VX, F(CAR_VX));
   S(CAR_LAST_VY, F(CAR_VY));
-  if (rd32(g, A_5ACA4) != 1)
+  if (rd32(g, G_SOUND) != 1)
   {
     controls(g, car);
     move(g, car);
@@ -1362,13 +1362,13 @@ static void particles(struct sr *g)
     wr32(g, ip + 8, r5);
     wr32(g, ip + SPARK_V + 8, r8);
     wr32(g, ip + SPARK_LIFE, sb);
-    u6 = (uint32_t)rd32(g, A_5AE24);
-    u7 = (uint32_t)rd32(g, A_5AE28);
+    u6 = (uint32_t)rd32(g, G_SPARK_SEED);
+    u7 = (uint32_t)rd32(g, G_SPARK_SEED + 4);
     u8 = u6 + ror(u7, u6);
     u6 = u7 ^ ror(u8, u6);
     u7 = u8 ^ ror(u6, u8);
-    wr32(g, A_5AE24, (int32_t)u6);
-    wr32(g, A_5AE28, (int32_t)u7);
+    wr32(g, G_SPARK_SEED, (int32_t)u6);
+    wr32(g, G_SPARK_SEED + 4, (int32_t)u7);
     a0 = (int32_t)(u6 & 0xFFF);
     a1 = (int32_t)(u7 & 0xFFF);
     a0 = a0 + asr(a0, 2) + asr(a0, 3);
@@ -1498,7 +1498,7 @@ L5D564:
       r3 += asr(r3, 2);
       r4 += asr(r4, 2);
     }
-    if (ip >= 0x96000 && rd32(g, A_5ACE0) != 1)
+    if (ip >= 0x96000 && rd32(g, G_KILLER) != 1)
     {
       wr32(g, a + CAR_FREE, 1);
       wr32(g, b + CAR_FREE, 1);
@@ -1512,7 +1512,7 @@ L5D564:
         wr32(g, a + CAR_WRECK, rd32(g, a + CAR_WRECK) <= 1 ? 1 : 2);
       }
     }
-    if (rd32(g, A_5ACE0) == 1)
+    if (rd32(g, G_KILLER) == 1)
     {
       r3 = shl(r3, 1);
       r4 = shl(r4, 1);
