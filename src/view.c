@@ -70,7 +70,7 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   int32_t colour;
 
   /* &5B21C: speed. */
-  a = (asr(rd32(g, car + 0x74), 5) & ~3) - 0x200;
+  a = (asr(rd32(g, car + CAR_SPEED), 5) & ~3) - 0x200;
   a = wrap(a);
   s = rd32(g, COS + (uint32_t)a);
   c = rd32(g, SIN + (uint32_t)a);
@@ -91,7 +91,7 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   tri(g, x - asr(s, 7), y - asr(c, 7), x + asr(c, 10), y - asr(s, 10), x - asr(c, 10), y + asr(s, 10), 0x12);
 
   /* &5B2B0: pitch. */
-  a = TURN - ((asr(rd32(g, car + 0x70), 4) & ~3) + TURN / 4);
+  a = TURN - ((asr(rd32(g, car + CAR_STEER), 4) & ~3) + TURN / 4);
   a = wrap(a);
   s = rd32(g, COS + (uint32_t)a);
   c = rd32(g, SIN + (uint32_t)a);
@@ -109,7 +109,7 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   tri(g, x - asr(s, 10), y - asr(c, 10), x + asr(c, 12), y - asr(s, 12), x - asr(c, 12), y + asr(s, 12), 0xCC);
 
   /* &5B34C: the dial driven by +&EC. */
-  a = (asr(rd32(g, car + 0xEC), 4) & ~3) - 0x1B8;
+  a = (asr(rd32(g, car + CAR_REVS), 4) & ~3) - 0x1B8;
   a = wrap(a);
   s = rd32(g, COS + (uint32_t)a);
   c = rd32(g, SIN + (uint32_t)a);
@@ -120,7 +120,7 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   tri(g, x - asr(s, 7), y - asr(c, 7), x + asr(c, 10), y - asr(s, 10), x - asr(c, 10), y + asr(s, 10), 0x12);
 
   /* &5B3C8: damage bar. */
-  f = rd32(g, car + 0x8C);
+  f = rd32(g, car + CAR_DAMAGE);
   if (f < 0)
     f = 0;
   x = split ? 0x4A : 0x73;
@@ -156,7 +156,7 @@ static void radar(struct sr *g, int32_t split)
   line(g, 0x7F, split ? -0x11 : -0x50, 0x7F, split ? -0x35 : -0x75);
   line(g, 0x6C, split ? -0x24 : -0x64, 0x94, split ? -0x24 : -0x64);
   car = (uint32_t)rd32(g, V_CAR);
-  wr32(g, R_ANGLES, asr(rd32(g, car + 0x58), 10) & ~3);
+  wr32(g, R_ANGLES, asr(rd32(g, car + CAR_YAW), 10) & ~3);
   wr32(g, R_ANGLES + 4, 0);
   wr32(g, R_ANGLES + 8, 0);
   model_matrix_from(g, R_ANGLES, R_MATRIX);
@@ -169,8 +169,8 @@ static void radar(struct sr *g, int32_t split)
     list += 4;
     if (other == car)
       continue;
-    wr32(g, R_POS + 12, asr(rd32(g, other + 0x64) - rd32(g, car + 0x64), 10));
-    wr32(g, R_POS + 16, asr(rd32(g, other + 0x68) - rd32(g, car + 0x68), 10));
+    wr32(g, R_POS + 12, asr(rd32(g, other + 0x64) - rd32(g, car + CAR_X), 10));
+    wr32(g, R_POS + 16, asr(rd32(g, other + 0x68) - rd32(g, car + CAR_Y), 10));
     wr32(g, R_POS + 20, 0);
     model_rotate(g, R_MATRIX, R_POS);
     x = asr(rd32(g, R_POS), 10);
@@ -245,9 +245,9 @@ static void engine_sound(struct sr *g)
   uint32_t r6;
 
   car = (uint32_t)rd32(g, V_CAR);
-  r1 = (int32_t)((uint32_t)rd32(g, car + 0xC) << 10);
-  r2 = (int32_t)((uint32_t)rd32(g, car + 0x10) << 10);
-  r3 = (int32_t)((uint32_t)rd32(g, car + 0x14) << 10);
+  r1 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS) << 10);
+  r2 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS + 4) << 10);
+  r3 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS + 8) << 10);
   wr32(g, A_5B9EC, r1);
   wr32(g, A_5B9F0, r2);
   wr32(g, A_5B9F4, r3);
@@ -257,7 +257,7 @@ static void engine_sound(struct sr *g)
   list = (uint32_t)rd32(g, A_5B9E4); /* &5C9C4 */
   fp = (uint32_t)rd32(g, list + 4);
   n = rd32(g, list + 8);
-  r7 = car + 0x64;
+  r7 = car + CAR_X;
   r8 = r7;
   sb = 0x10000000;
   sl = sb;
@@ -397,18 +397,18 @@ void view_draw(struct sr *g,
     wr32(g, V_SCREEN, rd32(g, V_BASE) + bank * 0xA000);
   }
   screen = (uint32_t)rd32(g, V_SCREEN);
-  ext = rd32(g, car + 0x18);
+  ext = rd32(g, car + CAR_VIEW);
   if (split == 0)
     h = ext == 0 ? 0xE6 : 0xFF;
   else
     h = ext == 0 ? 0x5D : 0x7F;
-  model_scene(g, screen, rd32(g, car), rd32(g, car + 4), rd32(g, car + 8), rd32(g, car + 0xC), rd32(g, car + 0x10),
-              rd32(g, car + 0x14), rd32(g, V_SKY), 0x13F, h);
+  model_scene(g, screen, rd32(g, car), rd32(g, car + 4), rd32(g, car + 8), rd32(g, car + CAR_VIEW_POS), rd32(g, car + CAR_VIEW_POS + 4),
+              rd32(g, car + CAR_VIEW_POS + 8), rd32(g, V_SKY), 0x13F, h);
   poly_window(g, screen, 0x13F, split == 0 ? 0xFF : 0x7F);
 
   if (ext == 0)
   {
-    gear = 3 - asr(rd32(g, car + 0x70), 12);
+    gear = 3 - asr(rd32(g, car + CAR_STEER), 12);
     if (gear > 5)
       gear = 5;
     if (gear < 1)

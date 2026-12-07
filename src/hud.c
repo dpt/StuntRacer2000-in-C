@@ -75,7 +75,7 @@ static void arrow(struct sr *g, uint32_t car, uint32_t at, int left)
   uint32_t e;
   int      n;
 
-  e = A_70B88 + (uint32_t)rd32(g, car + 0xF8) * 16;
+  e = A_70B88 + (uint32_t)rd32(g, car + CAR_SLOT) * 16;
   n = rd8(g, e + 0xF);
   if (!left)
     at += (uint32_t)(0x10 - n) * 4;
@@ -170,13 +170,13 @@ static void second(struct sr *g, uint32_t base)
   }
   flash(g, A_703F8, scr + 0x66, (uint32_t)rd32(g, A_6FC1C), 8);
   flash(g, A_70400, scr + 0x50, A_70B4C, 2);
-  if (rd32(g, A_708DC) != 0 && rd32(g, car + 0x18) == 0)
+  if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, A_6FC34) + 0x10);
     small(g, scr + 0x4AD8, NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
-      wr32(g, NUMBER, rd32(g, car + 0x118) + 0x10);
+      wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
       small(g, scr + 0x4AE0, NUMBER, 0, 0);
     }
   }
@@ -321,13 +321,13 @@ static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base)
 {
   flash(g, A_703F4, scr + 0x66, (uint32_t)rd32(g, A_6FC18), 8);
   flash(g, A_703FC, scr + 0x50, A_70B48, 2);
-  if (rd32(g, A_708DC) != 0 && rd32(g, car + 0x18) == 0)
+  if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, R_LAPS) + 0x10);
     small(g, scr + (rd32(g, A_6FB50) == 0 ? 0x8D20u : 0x4AD8u), NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
-      wr32(g, NUMBER, rd32(g, car + 0x118) + 0x10);
+      wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
       small(g, scr + (rd32(g, A_6FB50) == 0 ? 0x94A0u : 0x4AE0u), NUMBER, 0, 0);
     }
   }

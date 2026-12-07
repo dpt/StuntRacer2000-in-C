@@ -23,6 +23,7 @@
 #include <strings.h>
 #endif
 
+#include "car.h"
 #include "front.h"
 #include "game.h"
 #include "intro.h"
@@ -1184,8 +1185,8 @@ static int attract_step(struct runimage *p)
   {
     slot = (p->attract_frames & 32) == 32 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
     car = (uint32_t)rd32(g, R_CARS + (uint32_t)slot * 4);
-    v = (rd32(g, car + 0x18) + 1) % 4;
-    wr32(g, car + 0x18, v == 1 ? 2 : v);
+    v = (rd32(g, car + CAR_VIEW) + 1) % 4;
+    wr32(g, car + CAR_VIEW, v == 1 ? 2 : v);
   }
   p->attract_frames++;
   /* at the end of the recording, from the start again */
@@ -1263,13 +1264,13 @@ static void browse_begin(struct runimage *p, int league, int track)
   race_start(g);
   wr32(g, A_6FC5C, 0);
   wr32(g, SCREEN_BASE, rd32(g, (uint32_t)rd32(g, A_703EC))); /* the screen, as a race leaves it */
-  wr32(g, cam + 0x38, 130 * 16);
-  wr32(g, cam + 0x3C, 120);
+  wr32(g, cam + CAR_CAM, 130 * 16);
+  wr32(g, cam + CAR_CAM + 4, 120);
   for (i = 0; i <= 6; i++)
     wr32(g, grid_car(g, i) + 0xF0, 3);
   b->slot = b->player;
-  wr32(g, cam + 0x64, rd32(g, grid_car(g, b->slot) + 0x64));
-  wr32(g, cam + 0x68, rd32(g, grid_car(g, b->slot) + 0x68));
+  wr32(g, cam + CAR_X, rd32(g, grid_car(g, b->slot) + CAR_X));
+  wr32(g, cam + CAR_Y, rd32(g, grid_car(g, b->slot) + CAR_Y));
   b->league = league;
   b->track = track;
   b->step = -1;
@@ -1348,8 +1349,8 @@ static void backdrop_frame(struct runimage *p)
 
   g = p->g;
   cam = grid_car(g, 0);
-  wr32(g, cam + 0xF0, 3 + p->backdrop.step * 16);
-  wr32(g, cam + 0x3C, 200 + (p->backdrop.step << 4));
+  wr32(g, cam + CAR_ZOOM, 3 + p->backdrop.step * 16);
+  wr32(g, cam + CAR_CAM + 4, 200 + (p->backdrop.step << 4));
   race_view(g, cam);
   if (p->backdrop.step-- == 0 && !p->f.fast && !p->backdrop.still)
     click(p, "Finished", -15, 5376);
@@ -1384,7 +1385,7 @@ static void browse_fly(struct runimage *p, int to)
   dx = (rd32(g, dest + 0x64) - rd32(g, from + 0x64)) / (double)FLIGHT;
   z = rd32(g, from + 0x68);
   x = rd32(g, from + 0x64);
-  t = rd32(g, cam + 0x38);
+  t = rd32(g, cam + CAR_CAM);
   ea = t;
   for (n = 1; n <= FLIGHT; n++)
   {
@@ -1425,11 +1426,11 @@ static void browse_frame(struct runimage *p)
   b = &p->browse;
   cam = grid_car(g, 6);
   e = b->path[b->step];
-  wr32(g, cam + 0x38, e[0]);
-  wr32(g, cam + 0x64, e[1]);
-  wr32(g, cam + 0x68, e[2]);
-  wr32(g, cam + 0x3C, e[3]);
-  wr32(g, cam + 0xF0, e[4]);
+  wr32(g, cam + CAR_CAM, e[0]);
+  wr32(g, cam + CAR_X, e[1]);
+  wr32(g, cam + CAR_Y, e[2]);
+  wr32(g, cam + CAR_CAM + 4, e[3]);
+  wr32(g, cam + CAR_ZOOM, e[4]);
   race_view(g, cam);
   if (++b->step == FLIGHT)
   {
@@ -1462,10 +1463,10 @@ static void browse_info(struct runimage *p, int open)
     for (i = 0; i < 4; i++)   /* PROChb */
       b->saved[i] = rd32(g, cam + field[i]);
     x = rd8(g, A_5A85B) == 0 ? -256000 * 15 : rd8(g, A_5A85B) == 2 ? 256000 * 15 : 0;
-    wr32(g, cam + 0x38, 0);
-    wr32(g, cam + 0x64, x);
-    wr32(g, cam + 0x68, 0);
-    wr32(g, cam + 0x3C, 120);
+    wr32(g, cam + CAR_CAM, 0);
+    wr32(g, cam + CAR_X, x);
+    wr32(g, cam + CAR_Y, 0);
+    wr32(g, cam + CAR_CAM + 4, 120);
   }
   else
   {

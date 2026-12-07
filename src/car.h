@@ -14,11 +14,14 @@ struct sr;
 /* Car record offsets (bytes). Words unless noted. */
 enum
 {
-  CAR_VIEW_ANG = 0x00,  /* +00..+14: view angles (table offsets) and position >> 10 */
+  CAR_VIEW_ANG = 0x00,  /* +00..+08: view angles (table offsets) */
+  CAR_VIEW_POS = 0x0C,  /* +0C..+14: view position >> 10 */
   CAR_VIEW = 0x18,  /* camera mode: 0 cockpit, 2 chase, 3 track-side */
-  CAR_DRAW = 0x1C,  /* +1C..+30: angles and position passed to the model insert */
+  CAR_DRAW = 0x1C,  /* +1C..+24: angles passed to the model insert */
+  CAR_DRAW_POS = 0x28,  /* +28..+30: position passed to the model insert */
   CAR_MODEL = 0x34, /* model type */
-  CAR_CAM = 0x38,   /* +38 camera angle, +3C distance, +40..+4C */
+  CAR_CAM = 0x38,   /* +38..+40: camera angles */
+  CAR_CAM_VEC = 0x44, /* +44..+4C: camera offset from the car, the zoom times its direction */
   CAR_INPUT = 0x54, /* control bits: 2/1 steer, 4 accelerate, 8 brake, &10, &20, &40 */
   CAR_YAW = 0x58,   /* angles << 10, a full turn is &5A0000 */
   CAR_PITCH = 0x5C,
@@ -33,10 +36,28 @@ enum
   CAR_VY = 0x80,
   CAR_VZ = 0x84,
   CAR_AIR = 0x88,   /* 1 when airborne */
+  CAR_DAMAGE = 0x8C,  /* the dashboard's damage bar; boosting adds to it */
+  CAR_SKID = 0x90,  /* how hard the car slides, for the engine sound */
+  CAR_LEAN = 0x94,  /* steering times speed, added to the roll when drawn */
+  CAR_ACCEL = 0x98, /* acceleration over a frame, taken off the pitch when drawn */
   CAR_SURFACE = 0xA0, /* collision type under the centre probe */
+  CAR_LAST_X = 0xC4,  /* +C4..+CC: the position at the start of the update */
+  CAR_LAST_Y = 0xC8,
+  CAR_LAST_Z = 0xCC,
+  CAR_LAST_ROLL = 0xD0, /* the roll and yaw at the last update, and their rates over a frame */
+  CAR_ROLL_RATE = 0xD4,
+  CAR_LAST_YAW = 0xD8,
+  CAR_YAW_RATE = 0xDC,
+  CAR_LAST_VX = 0xE0, /* +E0..+E4: the velocity at the start of the update */
+  CAR_LAST_VY = 0xE4,
   CAR_REVS = 0xEC,
+  CAR_ZOOM = 0xF0,  /* camera distance */
+  CAR_SLOT = 0xF8,  /* the car's grid slot */
   CAR_WRECK = 0xFC, /* crash counter, 0 when racing */
-  CAR_GEARS = 0x100 /* +100..+10C gear change speeds */
+  CAR_GEARS = 0x100,  /* +100..+10C gear change speeds; a wreck's track camera point */
+  CAR_RANK = 0x118, /* race position, from 1 */
+  CAR_ON_GATE = 0x11C,  /* 1 while on a gate, so it counts once */
+  CAR_PROGRESS = 0x120  /* laps and gates passed, for the rank */
 };
 
 /* &5BA5C: one physics step for a car. ai is 1 for computer cars; otherwise
