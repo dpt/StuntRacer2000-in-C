@@ -290,11 +290,8 @@
 #define R_TURBO 0x6FB84u
 #define R_NITRO 0x6FB9Cu
 #define R_GEARS 0x6FBB4u  /* 4 x 6 words: change speeds for 2nd to 5th, 628.7 a unit */
-#define A_6FC18 0x6FC18u
-#define A_6FC1C 0x6FC1Cu
-#define A_6FC20 0x6FC20u
-#define A_6FC24 0x6FC24u
-#define A_6FC34 0x6FC34u
+#define R_BEST_TEXT 0x6FC18u  /* each player's best lap as text */
+#define R_TIME_TEXT 0x6FC20u  /* each player's lap time as text */
 #define R_RACE_TIME 0x6FC38u  /* each player's race time */
 #define A_6FC3C 0x6FC3Cu
 #define A_6FC48 0x6FC48u
@@ -313,47 +310,36 @@
 #define R_LIVES 0x701B0u  /* Killer: each player's lives */
 #define R_WRECK_TIMER 0x701B8u  /* Killer: each player's countdown from a crash to losing a life */
 #define R_TRACK_LAPS 0x70260u  /* the track's laps (trailer +13) */
-#define A_703E8 0x703E8u
+#define R_FINISHED 0x703E8u  /* players who have finished */
 #define A_703EC 0x703ECu
-#define A_703F4 0x703F4u
-#define A_703F8 0x703F8u
-#define A_703FC 0x703FCu
-#define A_70400 0x70400u
-#define A_70404 0x70404u
-#define A_70408 0x70408u
+#define R_LAP_FLASH 0x703F4u  /* frames left showing each player's new lap */
+#define R_GATE_FLASH 0x703FCu  /* frames left showing each player's checkpoint count */
+#define R_LAPS_FLASH 0x70404u  /* frames left showing each player's laps left */
 #define R_START_SIGN 0x70410u  /* the start sign: 3, 2, 1, 0 */
 #define R_START_FRAMES 0x70414u  /* frames left on the start sign's number */
 #define A_7041C 0x7041Cu
-#define A_70420 0x70420u
-#define A_70424 0x70424u
+#define R_GATE_SOUND 0x70420u  /* each player's checkpoint passed this frame, to sound */
 #define A_70458 0x70458u
 #define A_7045C 0x7045Cu
 #define A_70460 0x70460u
 #define A_70464 0x70464u
-#define A_7046C 0x7046Cu
-#define A_708DC 0x708DCu
+#define R_TAG 0x7046Cu  /* 1 in the tag game (serial link) */
+#define R_SHOW_LAPS 0x708DCu  /* 1 when the dashboard shows the laps left and position */
 #define R_LAST_RESET 0x708E0u  /* Killer: each player's last reset tile */
-#define A_70B34 0x70B34u
-#define A_70B3C 0x70B3Cu
-#define A_70B44 0x70B44u
-#define A_70B48 0x70B48u
-#define A_70B49 0x70B49u
-#define A_70B4C 0x70B4Cu
-#define A_70B4D 0x70B4Du
-#define A_70B68 0x70B68u
-#define A_70B6C 0x70B6Cu
-#define A_70B70 0x70B70u
-#define A_70B74 0x70B74u
-#define A_70B78 0x70B78u
-#define A_70B7C 0x70B7Cu
-#define A_70B80 0x70B80u
+#define R_GATE_PITCH 0x70B34u  /* each player's CheckPt pitch */
+#define R_LAP_PITCH 0x70B3Cu  /* each player's Lap pitch */
+#define R_FINISH_PITCH 0x70B44u  /* the Finished pitch */
+#define R_GATE_TEXT 0x70B48u  /* each player's checkpoint glyph and count, 4 bytes */
+#define R_LAPS_TEXT 0x70B68u  /* each player's laps-left glyphs, 4 bytes */
+#define R_ARROW_TIMER 0x70B70u  /* frames to the radar arrows' next search */
+#define R_ARROWS 0x70B74u  /* each player's nearest cars on the left and right */
 #define R_NAMES 0x70B88u  /* driver names, 16 bytes each (ASCII - 32) */
-#define A_70BE8 0x70BE8u
-#define A_70C1C 0x70C1Cu
+#define R_RANKED 0x70BE8u  /* 1 when the race ranks the cars: positions and radar arrows */
+#define H_P2_OFFSET 0x70C1Cu  /* bytes from player 1's half of the screen to player 2's */
 #define A_70C30 0x70C30u
 #define A_70C54 0x70C54u
 #define R_CHANNEL 0x70D8Cu  /* the race sounds' channel base */
-#define A_70F6C 0x70F6Cu
+#define R_MORE_LAPS 0x70F6Cu  /* 1 when the lap just done leaves more to go */
 #define A_71088 0x71088u
 #define A_7108C 0x7108Cu
 #define A_71090 0x71090u

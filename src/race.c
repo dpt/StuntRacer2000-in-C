@@ -384,7 +384,7 @@ static void position(struct sr *g, int32_t p)
   int      i;
   int32_t  rank;
 
-  if (rd32(g, A_70BE8) == 0)
+  if (rd32(g, R_RANKED) == 0)
     return;
   slot = rd32(g, R_P1 + (uint32_t)p * 4);
   car = car_at(g, slot);
@@ -419,15 +419,15 @@ static void lap_done(struct sr *g, int32_t p, int32_t more)
   if (t <= best || best == 0)
   {
     wr32(g, R_BEST + (uint32_t)p * 4, t);
-    src = (uint32_t)rd32(g, A_6FC20 + (uint32_t)p * 4);
-    dst = (uint32_t)rd32(g, A_6FC18 + (uint32_t)p * 4) + 1;
+    src = (uint32_t)rd32(g, R_TIME_TEXT + (uint32_t)p * 4);
+    dst = (uint32_t)rd32(g, R_BEST_TEXT + (uint32_t)p * 4) + 1;
     for (i = 7; i >= 0; i--)
       wr8(g, dst + (uint32_t)i, rd8(g, src + (uint32_t)i));
   }
   wr32(g, R_LAP_TIME + (uint32_t)p * 4, 0);
-  wr8(g, A_70B48 + (uint32_t)p * 4 + 1, 0);
+  wr8(g, R_GATE_TEXT + (uint32_t)p * 4 + 1, 0);
   time_clear(g, p + 1);
-  wr32(g, A_703F4 + (uint32_t)p * 4, 0x96);
+  wr32(g, R_LAP_FLASH + (uint32_t)p * 4, 0x96);
   if (more)
     position(g, p);
 }
@@ -444,7 +444,7 @@ static void line(struct sr *g, int32_t p)
   uint32_t car;
   int32_t  r4;
 
-  wr32(g, A_70F6C, 0);
+  wr32(g, R_MORE_LAPS, 0);
   gate = R_GATES + (uint32_t)p * 8;
   for (i = 4; i >= 0; i--)
     if (rd8(g, gate + (uint32_t)i) != 0xFF)
@@ -455,16 +455,16 @@ static void line(struct sr *g, int32_t p)
   wr32(g, gate, 0);
   wr32(g, gate + 4, 0);
   snd_attach(g, rd32(g, R_CHANNEL) + 4, "Lap"); /* &70B50 */
-  snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, A_70B3C + (uint32_t)p * 4), -1);
+  snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, R_LAP_PITCH + (uint32_t)p * 4), -1);
   laps = rd32(g, R_LAPS + (uint32_t)p * 4) + 1;
   wr32(g, R_LAPS + (uint32_t)p * 4, laps);
   total = rd32(g, R_TRACK_LAPS);
   if (laps < total)
   {
-    wr32(g, A_70F6C, 1);
-    wr8(g, A_70B68 + (uint32_t)p * 4 + 1, (uint8_t)(total - laps));
-    wr32(g, A_70404 + (uint32_t)p * 4, 0x28);
-    lap_done(g, p, rd32(g, A_70F6C) == 1);
+    wr32(g, R_MORE_LAPS, 1);
+    wr8(g, R_LAPS_TEXT + (uint32_t)p * 4 + 1, (uint8_t)(total - laps));
+    wr32(g, R_LAPS_FLASH + (uint32_t)p * 4, 0x28);
+    lap_done(g, p, rd32(g, R_MORE_LAPS) == 1);
     return;
   }
   if (laps == total)
@@ -487,18 +487,18 @@ static void line(struct sr *g, int32_t p)
       wr32(g, R_R4 + (uint32_t)p * 4, r4);
       snd_attach(g, rd32(g, R_CHANNEL) + 4, "Finished");  /* &70B5C */
       snd_attach(g, rd32(g, R_CHANNEL) + 2, "Finished");
-      snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, A_70B44), -1);
-      snd_control(g, rd32(g, R_CHANNEL) + 2, -15, rd32(g, A_70B44), -1);
+      snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, R_FINISH_PITCH), -1);
+      snd_control(g, rd32(g, R_CHANNEL) + 2, -15, rd32(g, R_FINISH_PITCH), -1);
       wr32(g, R_RACE_TIME + (uint32_t)p * 4, rd32(g, R_FRAMES));
-      wr32(g, A_703E8, rd32(g, A_703E8) + 1);
-      if (rd32(g, A_703E8) >= rd32(g, R_PLAYERS))
+      wr32(g, R_FINISHED, rd32(g, R_FINISHED) + 1);
+      if (rd32(g, R_FINISHED) >= rd32(g, R_PLAYERS))
         wr32(g, R_END_TIMER, 0x41);
     }
   }
-  wr8(g, A_70B68 + (uint32_t)p * 4, 0x11);
-  wr8(g, A_70B68 + (uint32_t)p * 4 + 1, 0x11);
-  wr32(g, A_70404 + (uint32_t)p * 4, 0x32);
-  lap_done(g, p, rd32(g, A_70F6C) == 1);
+  wr8(g, R_LAPS_TEXT + (uint32_t)p * 4, 0x11);
+  wr8(g, R_LAPS_TEXT + (uint32_t)p * 4 + 1, 0x11);
+  wr32(g, R_LAPS_FLASH + (uint32_t)p * 4, 0x32);
+  lap_done(g, p, rd32(g, R_MORE_LAPS) == 1);
 }
 
 /* &70C60: player p's car (at x, y) is on a line or checkpoint tile (SURF_START
@@ -547,11 +547,11 @@ hit:
   if (rd8(g, gate + (uint32_t)i) == 0xFF)
     return;
   wr8(g, gate + (uint32_t)i, 0xFF);
-  b = A_70B48 + (uint32_t)p * 4;
+  b = R_GATE_TEXT + (uint32_t)p * 4;
   wr8(g, b, 0x14);
   wr8(g, b + 1, (uint8_t)(rd8(g, b + 1) + 1));
-  wr32(g, A_70420 + (uint32_t)p * 4, rd8(g, b + 1));
-  wr32(g, A_703FC + (uint32_t)p * 4, 0x1E);
+  wr32(g, R_GATE_SOUND + (uint32_t)p * 4, rd8(g, b + 1));
+  wr32(g, R_GATE_FLASH + (uint32_t)p * 4, 0x1E);
   position(g, p);
 }
 
@@ -702,9 +702,9 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
       {
         wr32(g, R_LAP_TIME, rd32(g, R_LAP_TIME) + 1);
         wr32(g, A_7041C, rd32(g, A_7041C) + 1);
-        time_tick(g, (uint32_t)rd32(g, A_6FC20));
-        if (rd32(g, R_PLAYERS) == 2 && rd32(g, A_7046C) == 0)
-          time_tick(g, (uint32_t)rd32(g, A_6FC24));
+        time_tick(g, (uint32_t)rd32(g, R_TIME_TEXT));
+        if (rd32(g, R_PLAYERS) == 2 && rd32(g, R_TAG) == 0)
+          time_tick(g, (uint32_t)rd32(g, R_TIME_TEXT + 4));
       }
       if (rd32(g, R_KILLER) != 0)
         killer(g);
@@ -813,7 +813,7 @@ int race_loop(struct sr *g)
     countdown(g);
     return 1;
   }
-  if (rd32(g, A_70BE8) != 0)
+  if (rd32(g, R_RANKED) != 0)
     ai_progress(g);
   race_run(g, 1, 0, 1 - rd32(g, R_FROZEN));
   /* The action replay ([&6FC78] = 1 and Tab or a finished player,
@@ -825,11 +825,11 @@ int race_loop(struct sr *g)
    * freeze); not kept. &70868: a checkpoint passed this frame sounds.
    */
   for (s = 1; s >= 0; s--)
-    if (rd32(g, A_70420 + (uint32_t)s * 4) != 0)
+    if (rd32(g, R_GATE_SOUND + (uint32_t)s * 4) != 0)
     {
       snd_attach(g, rd32(g, R_CHANNEL) + 4, "CheckPt"); /* &70B54 */
-      snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, A_70B34 + (uint32_t)s * 4), -1);
-      wr32(g, A_70420 + (uint32_t)s * 4, 0);
+      snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, R_GATE_PITCH + (uint32_t)s * 4), -1);
+      wr32(g, R_GATE_SOUND + (uint32_t)s * 4, 0);
     }
   c = rd32(g, R_END_TIMER);
   if (c == 0)
@@ -1047,11 +1047,11 @@ static void race_setup(struct sr *g, int32_t full)
 {
   static const uint32_t zero[] =
   {
-    R_LAST_RESET, R_LAST_RESET + 4, R_R4, R_R5, A_70B74, A_70B7C, A_70B78, A_70B80,
-    A_70B70, R_DIST1, R_DIST2, A_703E8, R_GATES, A_71088, A_7108C,
-    A_71090, R_LAPS, R_LAPS + 4, A_703F4, A_703F8, R_BEST, R_BEST + 4,
-    A_6F04C, A_6FC58, R_RACE_TIME, A_6FC3C, A_703FC, A_70400, A_70404,
-    A_70408, A_70420, A_70424, R_LAP_TIME, R_LAP_TIME + 4
+    R_LAST_RESET, R_LAST_RESET + 4, R_R4, R_R5, R_ARROWS, R_ARROWS + 8, R_ARROWS + 4, R_ARROWS + 12,
+    R_ARROW_TIMER, R_DIST1, R_DIST2, R_FINISHED, R_GATES, A_71088, A_7108C,
+    A_71090, R_LAPS, R_LAPS + 4, R_LAP_FLASH, R_LAP_FLASH + 4, R_BEST, R_BEST + 4,
+    A_6F04C, A_6FC58, R_RACE_TIME, A_6FC3C, R_GATE_FLASH, R_GATE_FLASH + 4, R_LAPS_FLASH,
+    R_LAPS_FLASH + 4, R_GATE_SOUND, R_GATE_SOUND + 4, R_LAP_TIME, R_LAP_TIME + 4
   };
   size_t i;
 
@@ -1082,10 +1082,10 @@ static void race_setup(struct sr *g, int32_t full)
   wr32(g, G_SABOTAGE_AT, rd32(g, D_SABOTAGE_AT));
   for (i = 0; i < sizeof zero / sizeof zero[0]; i++)
     wr32(g, zero[i], 0);
-  wr8(g, A_70B49, 0);
-  wr8(g, A_70B4D, 0);
-  wr8(g, A_70B48, 0x14);
-  wr8(g, A_70B4C, 0x14);
+  wr8(g, R_GATE_TEXT + 1, 0);
+  wr8(g, R_GATE_TEXT + 5, 0);
+  wr8(g, R_GATE_TEXT, 0x14);
+  wr8(g, R_GATE_TEXT + 4, 0x14);
   wr32(g, R_END_TIMER, TIMER_OFF);
   wr32(g, R_WRECK_TIMER + 4, TIMER_OFF);
   wr32(g, R_WRECK_TIMER, TIMER_OFF);
@@ -1111,7 +1111,7 @@ int race_start(struct sr *g)
   wr32(g, R_KILLER, m == 7 || (rd32(g, R_REPLAY) == 1 && rd32(g, D_KIND) == 7));
   wr32(g, A_5ACE0, rd32(g, R_KILLER) == 1);
   wr32(g, R_HAS_START, m == 1 || m == 2 || m == 6 || m == 7 || m == 8 || m == 9);
-  wr32(g, A_708DC, m == 0 || m == 2);
+  wr32(g, R_SHOW_LAPS, m == 0 || m == 2);
   wr32(g, A_5ACA4, 1);
   if (rd32(g, A_6FC5C) != 0)
     return 0;

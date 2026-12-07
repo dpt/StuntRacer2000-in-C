@@ -2268,7 +2268,7 @@ static int run(struct runimage *p)
         front_results(f);
         /* PROCDa's wb% when every lap was finished (lines 4580 and 4740) */
         p->wb_next = f->kind == GAME_RACE && rd32(g, R_LAPS) >= rd8(g, TRAILER + 13) &&
-                     (!f->two || rd32(g, A_6FC34) >= rd8(g, TRAILER + 13));
+                     (!f->two || rd32(g, R_LAPS + 4) >= rd8(g, TRAILER + 13));
         story = front_story(f);
         story_at = 0;
         if (story)

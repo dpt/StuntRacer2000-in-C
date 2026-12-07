@@ -133,54 +133,54 @@ static void second(struct sr *g, uint32_t base)
   uint32_t r;
 
   scr = (uint32_t)rd32(g, H_SCREEN);
-  if (rd32(g, A_7046C) == 1 || rd32(g, R_STATE) == 7)
+  if (rd32(g, R_TAG) == 1 || rd32(g, R_STATE) == 7)
   {
     if (rd32(g, R_STATE) != 7)
       return;
     if (rd32(g, R_WRECK_TIMER + 4) != TIMER_OFF)  /* &708F4 */
       scr = base;
-    lives(g, 1, scr + (rd32(g, A_7046C) != 0 ? 0x80u : (uint32_t)rd32(g, A_70C1C)));
+    lives(g, 1, scr + (rd32(g, R_TAG) != 0 ? 0x80u : (uint32_t)rd32(g, H_P2_OFFSET)));
     return;
   }
-  if (rd32(g, A_7046C) != 0)
+  if (rd32(g, R_TAG) != 0)
     return;
-  scr += (uint32_t)rd32(g, A_70C1C);
+  scr += (uint32_t)rd32(g, H_P2_OFFSET);
   wr32(g, H_SCREEN, (int32_t)scr);
   wr32(g, A_70458, (int32_t)(scr + 0x80));
-  text(g, scr, (uint32_t)rd32(g, A_6FC24), 7);
+  text(g, scr, (uint32_t)rd32(g, R_TIME_TEXT + 4), 7);
   if (rd32(g, R_STATE) == 6)
   {
     tail(g, 1);
     return;
   }
   car = (uint32_t)rd32(g, R_CARS + (uint32_t)rd32(g, R_P2) * 4);
-  if (rd32(g, A_70BE8) != 0)
+  if (rd32(g, R_RANKED) != 0)
   {
     /* R_P1's countdown already ran this frame: P2 looks at 0. */
-    if (rd32(g, A_70B70) == 0)
+    if (rd32(g, R_ARROW_TIMER) == 0)
     {
       car_nearest(g, car, &l, &r);
-      wr32(g, A_70B7C, (int32_t)l);
-      wr32(g, A_70B80, (int32_t)r);
+      wr32(g, R_ARROWS + 8, (int32_t)l);
+      wr32(g, R_ARROWS + 12, (int32_t)r);
     }
-    if (rd32(g, A_70B7C) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B7C), scr + 27 * ARC_ROW, 1);
-    if (rd32(g, A_70B80) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B80), scr + 27 * ARC_ROW + 96 - 4, 0);  /* &7071C: 15 - n */
+    if (rd32(g, R_ARROWS + 8) != 0)
+      arrow(g, (uint32_t)rd32(g, R_ARROWS + 8), scr + 27 * ARC_ROW, 1);
+    if (rd32(g, R_ARROWS + 12) != 0)
+      arrow(g, (uint32_t)rd32(g, R_ARROWS + 12), scr + 27 * ARC_ROW + 96 - 4, 0);  /* &7071C: 15 - n */
   }
-  flash(g, A_703F8, scr + 0x66, (uint32_t)rd32(g, A_6FC1C), 8);
-  flash(g, A_70400, scr + 0x50, A_70B4C, 2);
-  if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
+  flash(g, R_LAP_FLASH + 4, scr + 0x66, (uint32_t)rd32(g, R_BEST_TEXT + 4), 8);
+  flash(g, R_GATE_FLASH + 4, scr + 0x50, R_GATE_TEXT + 4, 2);
+  if (rd32(g, R_SHOW_LAPS) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
-    wr32(g, NUMBER, rd32(g, R_TRACK_LAPS) - rd32(g, A_6FC34) + 0x10);
+    wr32(g, NUMBER, rd32(g, R_TRACK_LAPS) - rd32(g, R_LAPS + 4) + 0x10);
     small(g, scr + 119 * ARC_ROW + 120, NUMBER, 0, 0);
-    if (rd32(g, A_70BE8) != 0)
+    if (rd32(g, R_RANKED) != 0)
     {
       wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
       small(g, scr + 119 * ARC_ROW + 128, NUMBER, 0, 0);
     }
   }
-  flash(g, A_70408, base + 128 * ARC_ROW + 80, A_70B6C, 2);
+  flash(g, R_LAPS_FLASH + 4, base + 128 * ARC_ROW + 80, R_LAPS_TEXT + 4, 2);
 }
 
 static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base);
@@ -285,20 +285,20 @@ void hud_draw(struct sr *g)
   if (rd32(g, R_REPLAY) != 0)
     replay(g, scr, base);
   car = (uint32_t)rd32(g, R_CARS + (uint32_t)rd32(g, R_P1) * 4);
-  if (rd32(g, A_70BE8) != 0)
+  if (rd32(g, R_RANKED) != 0)
   {
-    n = rd32(g, A_70B70) - 1;
-    wr32(g, A_70B70, n < 0 ? 7 : n);
+    n = rd32(g, R_ARROW_TIMER) - 1;
+    wr32(g, R_ARROW_TIMER, n < 0 ? 7 : n);
     if (n < 0)
     {
       car_nearest(g, car, &l, &r);
-      wr32(g, A_70B74, (int32_t)l);
-      wr32(g, A_70B78, (int32_t)r);
+      wr32(g, R_ARROWS, (int32_t)l);
+      wr32(g, R_ARROWS + 4, (int32_t)r);
     }
-    if (rd32(g, A_70B74) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B74), scr + 27 * ARC_ROW, 1);
-    if (rd32(g, A_70B78) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B78), scr + 27 * ARC_ROW + 96, 0);
+    if (rd32(g, R_ARROWS) != 0)
+      arrow(g, (uint32_t)rd32(g, R_ARROWS), scr + 27 * ARC_ROW, 1);
+    if (rd32(g, R_ARROWS + 4) != 0)
+      arrow(g, (uint32_t)rd32(g, R_ARROWS + 4), scr + 27 * ARC_ROW + 96, 0);
   }
   if (rd32(g, R_STATE) == 7)
   {
@@ -306,7 +306,7 @@ void hud_draw(struct sr *g)
   }
   else
   {
-    text(g, scr, (uint32_t)rd32(g, A_6FC20), 7);
+    text(g, scr, (uint32_t)rd32(g, R_TIME_TEXT), 7);
     if (rd32(g, R_STATE) == 6)
       tail(g, 0);
     else
@@ -319,19 +319,19 @@ void hud_draw(struct sr *g)
 /* &703AC-&70614: the rest of player 1's text. */
 static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base)
 {
-  flash(g, A_703F4, scr + 0x66, (uint32_t)rd32(g, A_6FC18), 8);
-  flash(g, A_703FC, scr + 0x50, A_70B48, 2);
-  if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
+  flash(g, R_LAP_FLASH, scr + 0x66, (uint32_t)rd32(g, R_BEST_TEXT), 8);
+  flash(g, R_GATE_FLASH, scr + 0x50, R_GATE_TEXT, 2);
+  if (rd32(g, R_SHOW_LAPS) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, R_TRACK_LAPS) - rd32(g, R_LAPS) + 0x10);
     small(g, scr + (rd32(g, R_TWO_DASH) == 0 ? (225 * ARC_ROW + 128) : (119 * ARC_ROW + 120)), NUMBER, 0, 0);
-    if (rd32(g, A_70BE8) != 0)
+    if (rd32(g, R_RANKED) != 0)
     {
       wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
       small(g, scr + (rd32(g, R_TWO_DASH) == 0 ? (237 * ARC_ROW + 128) : (119 * ARC_ROW + 128)), NUMBER, 0, 0);
     }
   }
-  flash(g, A_70404, base + 0x50, A_70B68, 2);
+  flash(g, R_LAPS_FLASH, base + 0x50, R_LAPS_TEXT, 2);
 }
 
 /* ----- the start sign (&71388) ----- */
@@ -431,7 +431,7 @@ void hud_start(struct sr *g, int n)
 
   scr = ARC_SCREEN + ARC_BANK;  /* the VDU's bank, where race_step drew */
   /* VDU 29: two players (not the tag game) take the sign down 226 */
-  oy = rd32(g, R_PLAYERS) == 2 && rd32(g, A_7046C) == 0 ? -226 : 0;
+  oy = rd32(g, R_PLAYERS) == 2 && rd32(g, R_TAG) == 0 ? -226 : 0;
   inner = n == 3 ? 0 : n == 0 ? 3 : 7;
   for (i = 0; i < 4; i++)
     triangle(g, scr, half[i], oy, i < 2 ? colour[i] : inner);

@@ -36,7 +36,7 @@ static const uint32_t setting[][2] =
   { D_VIEW, 4 },
   { R_LIVE, 2 },   /* a live race */
   { A_6F73C, 2 },
-  { A_70BE8, 1 },   /* !xk%: computer cars race */
+  { R_RANKED, 1 },   /* !xk%: computer cars race */
   { MESSAGES_PTR, MESSAGES }, /* the Messages file */
   { A_6FCA8, 7 },   /* the screen mode's palette entries */
   { A_6FC40, 1 },

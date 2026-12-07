@@ -294,7 +294,7 @@ int game_setup(struct sr           *g,
   /* PROCA and FNe: the drivers' names; !xk% the computer cars */
   for (s = 0; s < 6; s++)
     load_name(g, R_NAMES + s * 16, s == (uint32_t)slot ? d->name : game_ai_name(g, league, track, (int)s + 1));
-  wr32(g, A_70BE8, ai);
+  wr32(g, R_RANKED, ai);
   return slot;
 }
 
@@ -305,8 +305,8 @@ void game_replay(struct sr *g)
   /* PROCQ(FALSE): PROCq with _% = -1 (the players stay) and state 3 */
   wr32(g, R_RADAR, 0);     /* !sk%: no scanners */
   wr32(g, A_6F738, 0);
-  wr32(g, A_7046C, 0);     /* !wk% */
-  wr32(g, A_70BE8, 0);     /* !xk%: no race positions */
+  wr32(g, R_TAG, 0);     /* !wk% */
+  wr32(g, R_RANKED, 0);     /* !xk%: no race positions */
   wr32(g, A_75060, 0);     /* !Ak% = FNJ(0) */
   wr32(g, A_75064, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck%: the recordings drive every car */
@@ -328,8 +328,8 @@ static void video(struct sr *g, int32_t state, int32_t look)
   players = rd32(g, D_PLAYERS);
   wr32(g, R_RADAR, 0);     /* !sk% */
   wr32(g, A_6F738, 0);
-  wr32(g, A_7046C, 0);     /* !wk% */
-  wr32(g, A_70BE8, 0);     /* !xk% */
+  wr32(g, R_TAG, 0);     /* !wk% */
+  wr32(g, R_RANKED, 0);     /* !xk% */
   wr32(g, A_75060, 0);     /* !Ak% */
   wr32(g, A_75064, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck% */
