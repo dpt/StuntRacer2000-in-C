@@ -265,7 +265,7 @@ static void engine_sound(struct sr *g)
   {
     lr = (uint32_t)rd32(g, fp);
     fp += 4;
-    if (rd32(g, lr + 0x98) == 0)
+    if (rd32(g, lr - CAR_X + CAR_WRECK) == 0)  /* lr is a car's +&64 */
     {
       d = iabs(rd32(g, lr) - r1);
       if (d < iabs(rd32(g, lr + 4) - r2))

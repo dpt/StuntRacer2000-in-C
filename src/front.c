@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "fixmath.h"
 #include "mem.h"
 #include "poly.h"
 #include "race.h"
@@ -1885,7 +1886,7 @@ static void procoa(struct sr *g, uint8_t *px, int x, int y, int type, int to)
   for (i = 0; i < FRONT_W * FRONT_H / 2; i++)
     s[i] = (uint8_t)(px[2 * i] | px[2 * i + 1] << 4);
   y -= 40;
-  race_model(g, (uint32_t)((int)bank + (x >> 5) * 4 + 160 * ((1024 - y) >> 2)), type, (to << 4) % 5760, 1);
+  race_model(g, (uint32_t)((int)bank + (x >> 5) * 4 + 160 * ((1024 - y) >> 2)), type, (to << 4) % TURN, 1);
   for (i = 0; i < FRONT_W * FRONT_H / 2; i++)
   {
     px[2 * i] = s[i] & 15;

@@ -24,6 +24,7 @@
 #endif
 
 #include "car.h"
+#include "fixmath.h"
 #include "front.h"
 #include "game.h"
 #include "intro.h"
@@ -1381,10 +1382,10 @@ static void browse_fly(struct runimage *p, int to)
   cam = grid_car(g, 6);
   from = grid_car(g, b->slot);
   dest = grid_car(g, to);
-  dz = (rd32(g, dest + 0x68) - rd32(g, from + 0x68)) / (double)FLIGHT;
-  dx = (rd32(g, dest + 0x64) - rd32(g, from + 0x64)) / (double)FLIGHT;
-  z = rd32(g, from + 0x68);
-  x = rd32(g, from + 0x64);
+  dz = (rd32(g, dest + CAR_Y) - rd32(g, from + CAR_Y)) / (double)FLIGHT;
+  dx = (rd32(g, dest + CAR_X) - rd32(g, from + CAR_X)) / (double)FLIGHT;
+  z = rd32(g, from + CAR_Y);
+  x = rd32(g, from + CAR_X);
   t = rd32(g, cam + CAR_CAM);
   ea = t;
   for (n = 1; n <= FLIGHT; n++)
@@ -1402,11 +1403,11 @@ static void browse_fly(struct runimage *p, int to)
     else
     {
       e[0] = ea;
-      e[1] = rd32(g, dest + 0x64);
-      e[2] = rd32(g, dest + 0x68);
+      e[1] = rd32(g, dest + CAR_X);
+      e[2] = rd32(g, dest + CAR_Y);
       e[4] = 3;
     }
-    t = (t + 240) % 5760;
+    t = (t + 240) % TURN;
     x += dx;
     z += dz;
   }
