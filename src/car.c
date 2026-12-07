@@ -383,12 +383,12 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
   if (sb > CAR_TURN / 2)
     sb -= CAR_TURN;
   sb = asr(sb, 10) & ~3;
-  sl = F(0x9C);
+  sl = F(CAR_CAM_PITCH);
   if (sb > sl + 0x80)
     sb = sl + 0x80;
   if (sb < sl - 0x80)
     sb = sl - 0x80;
-  S(0x9C, sb);
+  S(CAR_CAM_PITCH, sb);
   r4 += sb;
   if (r4 < 0)
     r4 = 0;
@@ -480,7 +480,7 @@ static void controls(struct sr *g, uint32_t car)
   lr = asr(fp + lr, 1) - fp;
   ip -= fp;
   lr = arc_div(0xC00000, lr);
-  S(0x110, lr);
+  S(CAR_RATIO, lr);
   S(CAR_REVS, asr(lr * ip, 9) + 0x2800);
 
   if (F(CAR_AIR) != 1)
@@ -516,7 +516,7 @@ static void controls(struct sr *g, uint32_t car)
     r8 = r8 - asr(lr, 4) - 0x100 - asr(fp, 7);
     if (r8 >= 0)
       r8 = 0;
-    S(0xA4, F(0xA4) - 3);
+    S(CAR_GRIP, F(CAR_GRIP) - 3);
   }
   ip = F(CAR_SURFACE) != SURF_LOOP_TOP ? 1 : 2;
   if (r1 & ip)
@@ -524,7 +524,7 @@ static void controls(struct sr *g, uint32_t car)
     r8 = r8 + asr(lr, 4) + 0x100 + asr(fp, 7);
     if (r8 < 0)
       r8 = 0;
-    S(0xA4, F(0xA4) - 3);
+    S(CAR_GRIP, F(CAR_GRIP) - 3);
   }
   if (F(CAR_GEARS + 12) == 0x2000000)
   {
@@ -536,24 +536,24 @@ static void controls(struct sr *g, uint32_t car)
     sb += 0x1800;
     if (sb >= 0)
     {
-      lr = F(0xA8) - 2;
-      S(0xA8, lr);
+      lr = F(CAR_ENGINE) - 2;
+      S(CAR_ENGINE, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(CAR_REVS));
       if (r1 & 0x10)
       {
-        ip = F(CAR_DAMAGE) + (F(0xC0) == 0 ? 4 : 3);
-        S(CAR_DAMAGE, ip > 0x1400 ? 0x1400 : ip);
+        ip = F(CAR_NITRO) + (F(CAR_FREE) == 0 ? 4 : 3);
+        S(CAR_NITRO, ip > 0x1400 ? 0x1400 : ip);
         if (ip <= 0x1400)
         {
-          S(0xA8, F(0xA8) - 3);
+          S(CAR_ENGINE, F(CAR_ENGINE) - 3);
           lr += 0x1000;
           lr += asr(lr, 2);
           sb += 0x200;
         }
       }
       lr = asr(fp * lr, 10);
-      lr = F(0x110) * lr;
+      lr = F(CAR_RATIO) * lr;
       sb += asr(lr, 15);
       sb -= 0x1800;
     }
@@ -563,17 +563,17 @@ static void controls(struct sr *g, uint32_t car)
     sb -= 0x1800;
     if (sb < 0)
     {
-      lr = F(0xA8) - 2;
-      S(0xA8, lr);
+      lr = F(CAR_ENGINE) - 2;
+      S(CAR_ENGINE, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(CAR_REVS));
       if (r1 & 0x10)
       {
-        ip = F(CAR_DAMAGE) + 4;
+        ip = F(CAR_NITRO) + 4;
         if (ip <= 0x1400)
         {
-          S(CAR_DAMAGE, ip);
-          S(0xA8, F(0xA8) - 2);
+          S(CAR_NITRO, ip);
+          S(CAR_ENGINE, F(CAR_ENGINE) - 2);
           lr += 0x2000;
           lr += asr(lr, 1);
         }
@@ -584,13 +584,13 @@ static void controls(struct sr *g, uint32_t car)
       sb += 0x1800;
     }
   }
-  if ((r1 & 0x20) && F(0xAC) == 0x40)
-    S(0xAC, 0x3F);
-  ip = F(0xAC);
+  if ((r1 & 0x20) && F(CAR_TURBO) == 0x40)
+    S(CAR_TURBO, 0x3F);
+  ip = F(CAR_TURBO);
   if (ip != 0 && ip <= 0x3F)
   {
-    S(0xAC, ip - 1);
-    S(0xA8, F(0xA8) - 0x1E);
+    S(CAR_TURBO, ip - 1);
+    S(CAR_ENGINE, F(CAR_ENGINE) - 0x1E);
     sb += sb >= 0 ? 0x1800 : -0x1400;
   }
 
@@ -729,7 +729,7 @@ L5C3EC:
   world_probe(g, r0 - sb - r6, r1 - sl - r7, r2);
   wr32(g, P_LEFT, rd32(g, PROBE_TYPE));
   wr32(g, P_LEFT + 4, rd32(g, PROBE_H));
-  if (F(0xC0) == 0)
+  if (F(CAR_FREE) == 0)
   {
     for (i = 0; i < 3; i++)
       if (rd32(g, P_LEFT + (uint32_t)i * 8) <= -50)
@@ -774,7 +774,7 @@ static void move(struct sr *g, uint32_t car)
   {
     if (F(CAR_AIR) < 1 && F(CAR_MODEL) != 9)
     {
-      if (F(0xC0) != 0 && F(CAR_BUMPED) != 0)
+      if (F(CAR_FREE) != 0 && F(CAR_BUMPED) != 0)
         goto L5C140;
       sb = asr(F(CAR_SPEED), 9); /* velocity from heading and speed */
       r2 = (int32_t)idx(F(CAR_YAW));
@@ -811,9 +811,9 @@ L5C140:
     if (F(CAR_MODEL) == 9 || rd32(g, G_LOOP) >= 0)
       goto L5C36C;
     S(CAR_SKID, 0);
-    lr = F(0x114);
+    lr = F(CAR_SQUASH);
     lr -= asr(lr, 2);
-    S(0x114, lr);
+    S(CAR_SQUASH, lr);
     r7 = F(0xE8);
     S(0xE8, r7 - asr(r7, 2));
     if (F(CAR_AIR) > 0)
@@ -828,7 +828,7 @@ L5C140:
     if (r7 > r6)
       r6 = r7;
     r8 = asr(0x20000 - iabs(F(CAR_ACCEL)), 8);
-    sl = F(0xA4);
+    sl = F(CAR_GRIP);
     r7 = asr(r8 * sl, 9) + shl(sl, 2);
     r7 += asr(r7 * lr, 9);
     sl = F(CAR_SURFACE);
@@ -1022,7 +1022,7 @@ static void crash(struct sr *g, uint32_t car, int32_t sb)
     S(CAR_MODEL, 6);
     S(CAR_AIR, 1);
     S(CAR_VZ, -0x40001);
-    S(0xC0, 1);
+    S(CAR_FREE, 1);
     S(0x100, asr(F(CAR_X) - shl(F(CAR_VY), 3), 10)); /* the track camera's point, over the gears */
     S(0x104, asr(F(CAR_Y) + shl(F(CAR_VX), 3), 10));
     S(0x108, asr(F(CAR_Z) - 0x100000, 10));
@@ -1067,7 +1067,7 @@ static void collide(struct sr *g, uint32_t car)
   r4 = F(CAR_SURFACE);   /* &5C868 */
   lr = (r4 == SURF_BANK_EDGE || r4 == SURF_BANK || r4 == SURF_JUMP - 1) ? 0x40000 : 0x100000;
   lr += shl(iabs(F(CAR_SPEED)), 3);
-  if (F(0xC0) == 0 || F(CAR_SURFACE) == -50)
+  if (F(CAR_FREE) == 0 || F(CAR_SURFACE) == -50)
     lr = 0x200000;
   if (lr > 0x200000)
     lr = 0x200000;
@@ -1161,7 +1161,7 @@ L5CB34:
     return;
   r1 = F(CAR_VZ);
   if (r1 >= 0x10000)
-    S(0x114, 0x400);
+    S(CAR_SQUASH, 0x400);
   if (r1 >= 0x50000)
   {
     r2 = F(CAR_PITCH);
@@ -1178,7 +1178,7 @@ L5CB34:
       S(CAR_AIR, 1);
       S(CAR_ROLL_RATE, asr(F(CAR_ROLL_RATE), 1));
       S(CAR_YAW_RATE, asr(F(CAR_YAW_RATE), 1));
-      if (F(0xC0) != 0)
+      if (F(CAR_FREE) != 0)
         S(CAR_INPUT, 1);
     }
   }
@@ -1210,7 +1210,7 @@ static void draw(struct sr *g, uint32_t car)
   r4 = asr(F(CAR_X), 10);
   r5 = asr(F(CAR_Y), 10);
   r6 = asr(F(CAR_Z), 10);
-  ip = (F(CAR_MODEL) == 9 ? 0x300 : 0x80) - asr(F(0x114), 4);
+  ip = (F(CAR_MODEL) == 9 ? 0x300 : 0x80) - asr(F(CAR_SQUASH), 4);
   r6 -= asr(cos_at(g, (uint32_t)r2) * ip, 12);
   sb = sin_at(g, (uint32_t)r2);
   r5 += asr(ip * (sb * cos_at(g, (uint32_t)r1)), 24);
@@ -1247,7 +1247,7 @@ static void draw(struct sr *g, uint32_t car)
       r7 += shl(asr(F(CAR_LAST_YAW), 12), 2);
       if (r7 > TURN)
         r7 -= TURN;
-      r8 += F(0x9C);
+      r8 += F(CAR_CAM_PITCH);
       if (r8 < 0)
         r8 = 0;
       if (r8 > 0x520)
@@ -1442,9 +1442,9 @@ static void bump_pair(struct sr *g,
       return;
   }
   /* Then move the faster (or the computer) car until they separate. */
-  if (rd32(g, a + 0xC0) == 0)
+  if (rd32(g, a + CAR_FREE) == 0)
     far = rd32(g, b + CAR_SPEED) > rd32(g, a + CAR_SPEED);
-  else if (rd32(g, b + 0xC0) == 0)
+  else if (rd32(g, b + CAR_FREE) == 0)
     far = rd32(g, a + CAR_SPEED) > rd32(g, b + CAR_SPEED);
   else
     far = 1;
@@ -1475,7 +1475,7 @@ L5D564:
   {
     s = pass ? b : a; /* the car that moves */
     o = pass ? a : b; /* the other car */
-    if (rd32(g, s + 0xC0) == 0)
+    if (rd32(g, s + CAR_FREE) == 0)
       continue;
     if (rd32(g, s + CAR_BUMPED) != 0 && iabs(rd32(g, s + CAR_SPEED)) > iabs(rd32(g, o + CAR_SPEED)))
       continue;
@@ -1500,8 +1500,8 @@ L5D564:
     }
     if (ip >= 0x96000 && rd32(g, A_5ACE0) != 1)
     {
-      wr32(g, a + 0xC0, 1);
-      wr32(g, b + 0xC0, 1);
+      wr32(g, a + CAR_FREE, 1);
+      wr32(g, b + CAR_FREE, 1);
       if (pass)
       {
         r6 = rd32(g, A_5D7AC);

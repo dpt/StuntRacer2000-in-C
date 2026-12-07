@@ -120,8 +120,8 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   y = split ? 0x2B : 0x5E;
   tri(g, x - asr(s, 7), y - asr(c, 7), x + asr(c, 10), y - asr(s, 10), x - asr(c, 10), y + asr(s, 10), 0x12);
 
-  /* &5B3C8: damage bar. */
-  f = rd32(g, car + CAR_DAMAGE);
+  /* &5B3C8: the nitro left. */
+  f = rd32(g, car + CAR_NITRO);
   if (f < 0)
     f = 0;
   x = split ? 0x4A : 0x73;

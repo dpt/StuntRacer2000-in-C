@@ -944,7 +944,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
         wr32(g, A_6E9E8, (int32_t)(spare + 8));
         wr8(g, R_ACTIVE + (uint32_t)s * 4, 2);
         wr8(g, A_7BCCC + (uint32_t)s, 2);
-        wr32(g, car + 0xC0, 1);
+        wr32(g, car + CAR_FREE, 1);
         wr32(g, car + CAR_MODEL, 9);
         wr32(g, car + CAR_X, x);
         wr32(g, car + CAR_Y, z);
@@ -976,12 +976,12 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     wr32(g, car + CAR_RANK, s + 1);
     wr32(g, car + CAR_ON_GATE, 0);
     wr32(g, car + CAR_PROGRESS, 0);
-    wr32(g, car + 0xC0, rd32(g, A_6ED0C) == 1 ? 0 : human);
+    wr32(g, car + CAR_FREE, rd32(g, A_6ED0C) == 1 ? 0 : human);
     i = (uint32_t)s * 4;  /* the best and target times from the Rec file */
-    wr32(g, car + 0xA4, rd32(g, A_6FB54 + i));
-    wr32(g, car + 0xA8, rd32(g, A_6FB6C + i));
-    wr32(g, car + 0xAC, rd32(g, A_6FB84 + i));
-    wr32(g, car + CAR_DAMAGE, rd32(g, A_6FB9C + i));
+    wr32(g, car + CAR_GRIP, rd32(g, A_6FB54 + i));
+    wr32(g, car + CAR_ENGINE, rd32(g, A_6FB6C + i));
+    wr32(g, car + CAR_TURBO, rd32(g, A_6FB84 + i));
+    wr32(g, car + CAR_NITRO, rd32(g, A_6FB9C + i));
     wr32(g, car + CAR_GEARS, rd32(g, A_6FBB4 + i));
     wr32(g, car + CAR_GEARS + 4, rd32(g, A_6FBCC + i));
     wr32(g, car + CAR_GEARS + 8, rd32(g, A_6FBE4 + i));

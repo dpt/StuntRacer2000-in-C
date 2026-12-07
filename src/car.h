@@ -45,13 +45,18 @@ enum
   CAR_VY = 0x80,
   CAR_VZ = 0x84,
   CAR_AIR = 0x88,   /* 1 when airborne */
-  CAR_DAMAGE = 0x8C,  /* the dashboard's damage bar; boosting adds to it */
+  CAR_NITRO = 0x8C, /* nitro used, &1400 = all; the dashboard's bar shows what is left */
   CAR_SKID = 0x90,  /* how hard the car slides, for the engine sound */
   CAR_LEAN = 0x94,  /* steering times speed, added to the roll when drawn */
   CAR_ACCEL = 0x98, /* acceleration over a frame, taken off the pitch when drawn */
+  CAR_CAM_PITCH = 0x9C, /* the pitch the camera follows, slewed a table step (&80) a frame */
   CAR_SURFACE = 0xA0, /* SURF_ type (world.h) under the centre probe */
+  CAR_GRIP = 0xA4,  /* grip, 16384 = 100% (from the recording) */
+  CAR_ENGINE = 0xA8, /* engine power, 65536 = 100%; worn down by driving, nitro and boosts */
+  CAR_TURBO = 0xAC, /* turbo boost: 64 = one ready, then counts 63 down to 0 while boosting */
   CAR_BUMPED = 0xB0,  /* 2 after a car bump, then counts frames down to 0 */
   CAR_BUMP_POS = 0xB4,  /* +B4..+BC: where a bump parts the car to */
+  CAR_FREE = 0xC0,  /* 0 while a computer car keeps to its line; 1 for players and cars knocked off it */
   CAR_LAST_X = 0xC4,  /* +C4..+CC: the position at the start of the update */
   CAR_LAST_Y = 0xC8,
   CAR_LAST_Z = 0xCC,
@@ -66,6 +71,8 @@ enum
   CAR_SLOT = 0xF8,  /* the car's grid slot */
   CAR_WRECK = 0xFC, /* crash counter, 0 when racing */
   CAR_GEARS = 0x100,  /* +100..+10C gear change speeds; a wreck's track camera point */
+  CAR_RATIO = 0x110, /* the gear's ratio: revs per unit of speed through its band */
+  CAR_SQUASH = 0x114, /* suspension squash after a landing, &400 then decaying */
   CAR_RANK = 0x118, /* race position, from 1 */
   CAR_ON_GATE = 0x11C,  /* 1 while on a gate, so it counts once */
   CAR_PROGRESS = 0x120  /* laps and gates passed, for the rank */

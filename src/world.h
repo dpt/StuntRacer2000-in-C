@@ -16,7 +16,7 @@ struct sr;
  * in brackets). -11 and -12 are the bouncy maze blocks (280, 281), which
  * bounce along one axis each; they, SURF_BOX and SURF_HAMMER are walls.
  * -50 is the lift (168) and type 175, -51 the big square (233); a car with
- * +&C0 clear sees both as road.
+ * CAR_FREE clear sees both as road.
  */
 enum
 {
