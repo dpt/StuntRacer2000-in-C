@@ -118,7 +118,7 @@ void race_frame(struct sr *g)
     /* &6F9E8: split screen, each player's keys move its own camera.
      * [&7BDD8] = 1 (the second player leads) updates player 2 first.
      */
-    if (rd32(g, A_7BDD8) == 1)
+    if (rd32(g, D_P2_LEADS) == 1)
     {
       car_update(g, car_at(g, rd32(g, R_P2)), 0, 2);
       car_update(g, car_at(g, rd32(g, R_P1)), 0, 1);
@@ -137,7 +137,7 @@ void race_frame(struct sr *g)
     view_draw(g, car_at(g, rd32(g, R_P2)), 2, (uint32_t)rd32(g, A_6FC48), rd32(g, R_RADAR + 4), rd32(g, R_R4), rd32(g, R_R5));
     return;
   }
-  if (rd32(g, A_7BDD8) == 1)   /* &6F964 */
+  if (rd32(g, D_P2_LEADS) == 1)   /* &6F964 */
   {
     human(g, rd32(g, R_P2), view);
     human(g, rd32(g, R_P1), view);
@@ -300,10 +300,10 @@ static void race_inputs(struct sr *g, int32_t play)
    */
   if (rd32(g, R_LIVE) != 0)
   {
-    if (rd32(g, A_7BDD8) == 0 && rd32(g, A_7503C) != 1)
+    if (rd32(g, D_P2_LEADS) == 0 && rd32(g, A_7503C) != 1)
       wr32(g, A_753E8, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
     wr32(g, A_753E4, device(g, 0, (uint32_t)rd32(g, R_P1_STREAM)));
-    if (rd32(g, A_7BDD8) != 0)
+    if (rd32(g, D_P2_LEADS) != 0)
       wr32(g, A_753E8, device(g, 1, (uint32_t)rd32(g, R_P2_STREAM)));
   }
   if (rd32(g, A_753EC) == 1)
@@ -859,14 +859,14 @@ int race_loop(struct sr *g)
     return 1;
   for (s = 5; s >= 0; s--)
   {
-    wr32(g, A_7BD14 + (uint32_t)s * 4, rd32(g, A_6FB54 + (uint32_t)s * 4));
-    wr32(g, A_7BD2C + (uint32_t)s * 4, rd32(g, A_6FB6C + (uint32_t)s * 4));
-    wr32(g, A_7BD5C + (uint32_t)s * 4, rd32(g, A_6FB84 + (uint32_t)s * 4));
-    wr32(g, A_7BD44 + (uint32_t)s * 4, rd32(g, A_6FB9C + (uint32_t)s * 4));
-    wr32(g, A_7BD74 + (uint32_t)s * 4, rd32(g, A_6FBB4 + (uint32_t)s * 4));
-    wr32(g, A_7BD8C + (uint32_t)s * 4, rd32(g, A_6FBCC + (uint32_t)s * 4));
-    wr32(g, A_7BDA4 + (uint32_t)s * 4, rd32(g, A_6FBE4 + (uint32_t)s * 4));
-    wr32(g, A_7BDBC + (uint32_t)s * 4, rd32(g, A_6FBFC + (uint32_t)s * 4));
+    wr32(g, D_GRIP + (uint32_t)s * 4, rd32(g, R_GRIP + (uint32_t)s * 4));
+    wr32(g, D_ENGINE + (uint32_t)s * 4, rd32(g, R_ENGINE + (uint32_t)s * 4));
+    wr32(g, D_TURBO + (uint32_t)s * 4, rd32(g, R_TURBO + (uint32_t)s * 4));
+    wr32(g, D_NITRO + (uint32_t)s * 4, rd32(g, R_NITRO + (uint32_t)s * 4));
+    wr32(g, D_GEARS + (uint32_t)s * 4, rd32(g, R_GEARS + (uint32_t)s * 4));
+    wr32(g, D_GEARS + 24 + (uint32_t)s * 4, rd32(g, R_GEARS + 24 + (uint32_t)s * 4));
+    wr32(g, D_GEARS + 48 + (uint32_t)s * 4, rd32(g, R_GEARS + 48 + (uint32_t)s * 4));
+    wr32(g, D_GEARS + 72 + (uint32_t)s * 4, rd32(g, R_GEARS + 72 + (uint32_t)s * 4));
   }
   if (rd32(g, A_6FB18) != 1)
     wr32(g, D_FRAMES, rd32(g, R_FRAMES));
@@ -943,7 +943,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
       {
         wr32(g, A_6E9E8, (int32_t)(spare + 8));
         wr8(g, R_ACTIVE + (uint32_t)s * 4, 2);
-        wr8(g, A_7BCCC + (uint32_t)s, 2);
+        wr8(g, D_STATE + (uint32_t)s, 2);
         wr32(g, car + CAR_FREE, 1);
         wr32(g, car + CAR_MODEL, 9);
         wr32(g, car + CAR_X, x);
@@ -959,7 +959,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     human = 0;
     if (s == rd32(g, R_P1))
     {
-      place = rd32(g, A_7BDEC) == 1 ? 0 : 2;
+      place = rd32(g, D_P1_POLE) == 1 ? 0 : 2;
       human = 1;
     }
     if (s == rd32(g, R_P2))
@@ -967,7 +967,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
       place = 2;
       human = 1;
     }
-    if (human && rd32(g, A_7BDD8) == 1)
+    if (human && rd32(g, D_P2_LEADS) == 1)
       place = 2 - place;
     wr32(g, car + CAR_MODEL, place + rd32(g, A_6E9F4));
     wr32(g, car + CAR_X, x);
@@ -978,14 +978,14 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     wr32(g, car + CAR_PROGRESS, 0);
     wr32(g, car + CAR_FREE, rd32(g, A_6ED0C) == 1 ? 0 : human);
     i = (uint32_t)s * 4;  /* the best and target times from the Rec file */
-    wr32(g, car + CAR_GRIP, rd32(g, A_6FB54 + i));
-    wr32(g, car + CAR_ENGINE, rd32(g, A_6FB6C + i));
-    wr32(g, car + CAR_TURBO, rd32(g, A_6FB84 + i));
-    wr32(g, car + CAR_NITRO, rd32(g, A_6FB9C + i));
-    wr32(g, car + CAR_GEARS, rd32(g, A_6FBB4 + i));
-    wr32(g, car + CAR_GEARS + 4, rd32(g, A_6FBCC + i));
-    wr32(g, car + CAR_GEARS + 8, rd32(g, A_6FBE4 + i));
-    wr32(g, car + CAR_GEARS + 12, rd32(g, A_6FBFC + i));
+    wr32(g, car + CAR_GRIP, rd32(g, R_GRIP + i));
+    wr32(g, car + CAR_ENGINE, rd32(g, R_ENGINE + i));
+    wr32(g, car + CAR_TURBO, rd32(g, R_TURBO + i));
+    wr32(g, car + CAR_NITRO, rd32(g, R_NITRO + i));
+    wr32(g, car + CAR_GEARS, rd32(g, R_GEARS + i));
+    wr32(g, car + CAR_GEARS + 4, rd32(g, R_GEARS + 24 + i));
+    wr32(g, car + CAR_GEARS + 8, rd32(g, R_GEARS + 48 + i));
+    wr32(g, car + CAR_GEARS + 12, rd32(g, R_GEARS + 72 + i));
   }
 }
 
@@ -1079,7 +1079,7 @@ static void race_setup(struct sr *g, int32_t full)
   wr32(g, A_70410, 3);
   wr32(g, A_6FC54, rd32(g, A_7BDD4));
   wr32(g, A_5ACD0, rd32(g, D_SABOTAGE));
-  wr32(g, A_5ACD8, rd32(g, A_7BE18));
+  wr32(g, A_5ACD8, rd32(g, D_SABOTAGE_AT));
   for (i = 0; i < sizeof zero / sizeof zero[0]; i++)
     wr32(g, zero[i], 0);
   wr8(g, A_70B49, 0);

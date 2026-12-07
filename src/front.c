@@ -3091,10 +3091,10 @@ static void info(struct sr *g, uint8_t *px)
   /* FNG(TRUE): the computer cars' mean distance in miles */
   for (i = 0, slowest = -1, total = 0, miles = 0; i < 6; i++)
   {
-    if (slowest == -1 || slowest < rd32(g, A_7BCD8 + (uint32_t)i * 4))
-      slowest = rd32(g, A_7BCD8 + (uint32_t)i * 4);
-    total += rd32(g, A_7BCF0 + (uint32_t)i * 4);
-    miles += rd32(g, A_7BE1C + (uint32_t)i * 4);
+    if (slowest == -1 || slowest < rd32(g, D_QUAL_TIMES + (uint32_t)i * 4))
+      slowest = rd32(g, D_QUAL_TIMES + (uint32_t)i * 4);
+    total += rd32(g, D_RACE_TIMES + (uint32_t)i * 4);
+    miles += rd32(g, D_DISTANCES + (uint32_t)i * 4);
   }
   miles /= 600;
   laps = rd8(g, TRAILER + 13);

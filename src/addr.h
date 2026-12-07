@@ -282,14 +282,15 @@
 #define A_6FB34 0x6FB34u
 #define A_6FB4C 0x6FB4Cu
 #define A_6FB50 0x6FB50u
-#define A_6FB54 0x6FB54u
-#define A_6FB6C 0x6FB6Cu
-#define A_6FB84 0x6FB84u
-#define A_6FB9C 0x6FB9Cu
-#define A_6FBB4 0x6FBB4u
-#define A_6FBCC 0x6FBCCu
-#define A_6FBE4 0x6FBE4u
-#define A_6FBFC 0x6FBFCu
+/* The cars' stats, 6 words each, from the recording's D_ tables: grip
+ * (16384 = 100%), engine (65536 = 100%), turbo (64 = one boost) and nitro
+ * used (5120 = all).
+ */
+#define R_GRIP 0x6FB54u
+#define R_ENGINE 0x6FB6Cu
+#define R_TURBO 0x6FB84u
+#define R_NITRO 0x6FB9Cu
+#define R_GEARS 0x6FBB4u  /* 4 x 6 words: change speeds for 2nd to 5th, 628.7 a unit */
 #define A_6FC18 0x6FC18u
 #define A_6FC1C 0x6FC1Cu
 #define A_6FC20 0x6FC20u
@@ -385,34 +386,31 @@
 #define A_753E8 0x753E8u
 #define A_753EC 0x753ECu
 #define A_75B0C 0x75B0Cu
-#define A_7BCCC 0x7BCCCu
+#define D_STATE 0x7BCCCu  /* 6 bytes: 0 not racing, 1 follows its stream, 2 parked (Killer) */
 #define D_KIND 0x7BCD4u
-#define A_7BCD8 0x7BCD8u
-#define A_7BCF0 0x7BCF0u
+#define D_QUAL_TIMES 0x7BCD8u  /* 6 words: qualifying lap times in frames */
+#define D_RACE_TIMES 0x7BCF0u  /* 6 words: race times in frames */
 #define D_TRACK 0x7BD08u
 #define D_LEAGUE 0x7BD0Cu
 #define D_SERIES 0x7BD10u
-#define A_7BD14 0x7BD14u
-#define A_7BD2C 0x7BD2Cu
-#define A_7BD44 0x7BD44u
-#define A_7BD5C 0x7BD5Cu
-#define A_7BD74 0x7BD74u
-#define A_7BD8C 0x7BD8Cu
-#define A_7BDA4 0x7BDA4u
-#define A_7BDBC 0x7BDBCu
+#define D_GRIP 0x7BD14u  /* 6 words each: the cars' grip, engine, nitro and turbo */
+#define D_ENGINE 0x7BD2Cu
+#define D_NITRO 0x7BD44u
+#define D_TURBO 0x7BD5Cu
+#define D_GEARS 0x7BD74u  /* 4 x 6 words: change speeds for 2nd to 5th */
 #define A_7BDD4 0x7BDD4u
-#define A_7BDD8 0x7BDD8u
+#define D_P2_LEADS 0x7BDD8u  /* 1: player 2 updates first and the grid places swap */
 #define D_VIEW 0x7BDDCu
 #define D_SLOT1 0x7BDE0u
 #define D_SLOT2 0x7BDE4u
 #define D_PLAYERS 0x7BDE8u
-#define A_7BDEC 0x7BDECu
+#define D_P1_POLE 0x7BDECu  /* 1 puts player 1 at grid place 0, otherwise 2 */
 #define D_FRAMES 0x7BDF0u
 #define D_NAME1 0x7BDF4u
 #define D_NAME2 0x7BE04u
 #define D_SABOTAGE 0x7BE14u
-#define A_7BE18 0x7BE18u
-#define A_7BE1C 0x7BE1Cu
+#define D_SABOTAGE_AT 0x7BE18u  /* the sabotage's position (to [&5ACD8]) */
+#define D_DISTANCES 0x7BE1Cu  /* 6 words: race distances in 1/100 mile */
 #define A_4A74C 0x4A74Cu
 #define A_5A5DC 0x5A5DCu
 #define SPARKS 0x60098u   /* SPARK_COUNT slots of SPARK_SIZE bytes (car.h) */

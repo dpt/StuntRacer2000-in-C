@@ -191,14 +191,14 @@ void load_cars(struct sr *g)
 
   for (j = 0; j < 24; j += 4)
   {
-    wr32(g, A_6FB54 + j, rd32(g, A_7BD14 + j));
-    wr32(g, A_6FB6C + j, rd32(g, A_7BD2C + j));
-    wr32(g, A_6FB84 + j, rd32(g, A_7BD5C + j));
-    wr32(g, A_6FB9C + j, rd32(g, A_7BD44 + j));
-    wr32(g, A_6FBB4 + j, rd32(g, A_7BD74 + j));
-    wr32(g, A_6FBCC + j, rd32(g, A_7BD8C + j));
-    wr32(g, A_6FBE4 + j, rd32(g, A_7BDA4 + j));
-    wr32(g, A_6FBFC + j, rd32(g, A_7BDBC + j));
+    wr32(g, R_GRIP + j, rd32(g, D_GRIP + j));
+    wr32(g, R_ENGINE + j, rd32(g, D_ENGINE + j));
+    wr32(g, R_TURBO + j, rd32(g, D_TURBO + j));
+    wr32(g, R_NITRO + j, rd32(g, D_NITRO + j));
+    wr32(g, R_GEARS + j, rd32(g, D_GEARS + j));
+    wr32(g, R_GEARS + 24 + j, rd32(g, D_GEARS + 24 + j));
+    wr32(g, R_GEARS + 48 + j, rd32(g, D_GEARS + 48 + j));
+    wr32(g, R_GEARS + 72 + j, rd32(g, D_GEARS + 72 + j));
   }
 }
 
