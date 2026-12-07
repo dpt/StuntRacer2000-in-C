@@ -688,11 +688,11 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
   {
     wr32(g, A_6F050, frames + 1);
     wr32(g, A_6F054, r1);
-    wr32(g, A_6F058, play);
+    wr32(g, R_PLAYING, play);
     wr32(g, A_6F040, frames);
     race_keys(g);
-    race_inputs(g, rd32(g, A_6F058));
-    if (rd32(g, A_6F058) == 1)
+    race_inputs(g, rd32(g, R_PLAYING));
+    if (rd32(g, R_PLAYING) == 1)
     {
       world_animate(g);
       for (s = 5; s >= 0; s--)
@@ -733,7 +733,7 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
           lap_check(g, 1);
       }
     }
-    wr32(g, G_SOUND, 1 - rd32(g, A_6F058));
+    wr32(g, G_SOUND, 1 - rd32(g, R_PLAYING));
     race_step(g, rd32(g, A_6F054), 1);
   }
 }
@@ -1070,9 +1070,9 @@ static void race_setup(struct sr *g, int32_t full)
   snd_stereo(g, rd32(g, R_CHANNEL) + 3, 0x5A);
   wr32(g, M_ANIM_SPEED, rd32(g, R_ANIM_SPEED)); /* the track's animation speed */
   wr32(g, M_ANIM_PHASE, 0);   /* &712FC: animation phases */
-  wr32(g, A_2B634, 0);
-  wr32(g, A_2B574, 0);
-  wr32(g, A_2B578, -0x80);
+  wr32(g, M_BRIDGE_PHASE, 0);
+  wr32(g, M_RAMP_HEIGHT, 0);
+  wr32(g, M_RAMP_STEP, -0x80);
   time_clear(g, 0);
   wr32(g, R_FLIPPED, 0);
   wr32(g, V_BASE, rd32(g, (uint32_t)rd32(g, A_703EC)));

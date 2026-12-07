@@ -950,8 +950,8 @@ static void anim_wave(struct sr *g)
   if (a > TURN)
     a -= TURN;
   wr32(g, M_ANIM_PHASE, a);
-  sl = (uint32_t)rd32(g, A_2B4A8);
-  fp = (uint32_t)rd32(g, A_2B4AC);
+  sl = (uint32_t)rd32(g, M_WAVE_DATA);
+  fp = (uint32_t)rd32(g, M_WAVE_COS);
   sb = rd32(g, A_2B49C);
   for (ip = 0x13; ip >= 0; ip--)
   {
@@ -985,15 +985,15 @@ static void anim_ramp(struct sr *g)
   int32_t  v;
   uint32_t m;
 
-  a = rd32(g, A_2B574) + rd32(g, A_2B578);
-  v = rd32(g, A_2B578);
+  a = rd32(g, M_RAMP_HEIGHT) + rd32(g, M_RAMP_STEP);
+  v = rd32(g, M_RAMP_STEP);
   if (a >= 0)
     v = -0x100;
   if (a <= -0x1400)
     v = 0x400;
-  wr32(g, A_2B574, a);
-  wr32(g, A_2B578, v);
-  m = (uint32_t)rd32(g, A_2B57C);
+  wr32(g, M_RAMP_HEIGHT, a);
+  wr32(g, M_RAMP_STEP, v);
+  m = (uint32_t)rd32(g, M_RAMP_DATA);
   wr32(g, m + 0x28, a);
   wr32(g, m + 0x34, a);
   wr32(g, m + 0x40, a);
@@ -1009,13 +1009,13 @@ static void anim_ramp(struct sr *g)
   a -= 0x200;
   wr32(g, m + 0xA0, a);
   wr32(g, m + 0xAC, a);
-  if (rd32(g, A_2B578) > 0)
+  if (rd32(g, M_RAMP_STEP) > 0)
   {
     a = 0;
   }
   else
   {
-    a = asr(rd32(g, A_2B574) + 0x1400, 9) + 1;
+    a = asr(rd32(g, M_RAMP_HEIGHT) + 0x1400, 9) + 1;
     if (a > 10)
       a = 10;
   }
@@ -1031,21 +1031,21 @@ static void anim_bridge(struct sr *g)
   int32_t  h;
   uint32_t m;
 
-  a = rd32(g, A_2B634) - 0x28;
+  a = rd32(g, M_BRIDGE_PHASE) - 0x28;
   if (a < 0)
     a += TURN;
-  wr32(g, A_2B634, a);
-  h = (int32_t)((uint32_t)rd32(g, (uint32_t)rd32(g, A_2B638) + ((uint32_t)a & ~3u)) << 3) - 0x4000;
+  wr32(g, M_BRIDGE_PHASE, a);
+  h = (int32_t)((uint32_t)rd32(g, (uint32_t)rd32(g, M_BRIDGE_SINE) + ((uint32_t)a & ~3u)) << 3) - 0x4000;
   if (h > 0)
     h = 0;
-  m = (uint32_t)rd32(g, A_2B63C);
+  m = (uint32_t)rd32(g, M_BRIDGE_DATA);
   wr32(g, m + 0x70, h);
   wr32(g, m + 0x7C, h);
   if (h < -0x8000)
     h = -0x8001;
   wr32(g, m + 0x58, h);
   wr32(g, m + 0x64, h);
-  a = rd32(g, A_2B634) - 0x1E0;
+  a = rd32(g, M_BRIDGE_PHASE) - 0x1E0;
   if (a < 0 || a > 0x780)
   {
     a = 0;
@@ -1140,8 +1140,8 @@ void world_map(struct sr *g,
         if (k <= 0x1000)
           continue;
         pts = FACEV;
-        px = rd32(g, A_4AFF0 + (a & 0xFF) * 8);
-        py = rd32(g, A_4AFF0 + (a & 0xFF) * 8 + 4);
+        px = rd32(g, MAP_POINT1 + (a & 0xFF) * 8);
+        py = rd32(g, MAP_POINT1 + (a & 0xFF) * 8 + 4);
         wr32(g, pts, px);
         wr32(g, pts + 4, py);
         pts += 8;
@@ -1156,8 +1156,8 @@ void world_map(struct sr *g,
         }
         else
         {
-          wr32(g, pts, rd32(g, A_4AFF0 + idx * 8));
-          wr32(g, pts + 4, rd32(g, A_4AFF0 + idx * 8 + 4));
+          wr32(g, pts, rd32(g, MAP_POINT1 + idx * 8));
+          wr32(g, pts + 4, rd32(g, MAP_POINT1 + idx * 8 + 4));
           pts += 8;
           k = 2;
           for (i = 2; i < 8; i++)
@@ -1165,8 +1165,8 @@ void world_map(struct sr *g,
             idx = (i < 4 ? a >> (8 * i) : b >> (8 * (i - 4))) & 0xFF;
             if (idx == 0 || idx > 0xE6)
               break;
-            wr32(g, pts, rd32(g, A_4AFF0 + idx * 8));
-            wr32(g, pts + 4, rd32(g, A_4AFF0 + idx * 8 + 4));
+            wr32(g, pts, rd32(g, MAP_POINT1 + idx * 8));
+            wr32(g, pts + 4, rd32(g, MAP_POINT1 + idx * 8 + 4));
             pts += 8;
             k++;
           }

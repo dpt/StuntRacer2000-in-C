@@ -204,16 +204,16 @@
 #define A_2B49C 0x2B49Cu
 #define M_ANIM_PHASE 0x2B4A0u  /* the animated parts' phase, 0 to a turn */
 #define M_ANIM_SPEED 0x2B4A4u  /* the animated parts' phase step a frame */
-#define A_2B4A8 0x2B4A8u
-#define A_2B4AC 0x2B4ACu
-#define A_2B574 0x2B574u
-#define A_2B578 0x2B578u
-#define A_2B57C 0x2B57Cu
-#define A_2B634 0x2B634u
-#define A_2B638 0x2B638u
-#define A_2B63C 0x2B63Cu
+#define M_WAVE_DATA 0x2B4A8u  /* the wave's model data */
+#define M_WAVE_COS 0x2B4ACu  /* the wave's cosine table */
+#define M_RAMP_HEIGHT 0x2B574u  /* the ramp's height, 0 to -&1400 */
+#define M_RAMP_STEP 0x2B578u  /* the ramp's height step a frame */
+#define M_RAMP_DATA 0x2B57Cu  /* the ramp's model data */
+#define M_BRIDGE_PHASE 0x2B634u  /* the bridge's phase, falling by &28 a frame */
+#define M_BRIDGE_SINE 0x2B638u  /* the bridge's sine table */
+#define M_BRIDGE_DATA 0x2B63Cu  /* the bridge's model data */
 #define A_3CA60 0x3CA60u
-#define A_4AFF0 0x4AFF0u
+#define MAP_POINT1 0x4AFF0u  /* VERTS less 8: the map's points, 8 bytes each, numbered from 1 */
 #define A_5A5D8 0x5A5D8u
 #define G_SOUND 0x5ACA4u  /* 1 when the cars make sounds; 0 while paused */
 #define A_5ACA8 0x5ACA8u
@@ -269,7 +269,7 @@
 #define A_6F04C 0x6F04Cu
 #define A_6F050 0x6F050u
 #define A_6F054 0x6F054u
-#define A_6F058 0x6F058u
+#define R_PLAYING 0x6F058u  /* 1 when race_run's frame plays, 0 paused */
 #define R_RESET_SOUND 0x6F188u  /* 1 to sound Transport on a reset */
 #define R_RESET_PITCH 0x6F198u  /* the Transport pitch */
 #define A_6F72C 0x6F72Cu
