@@ -20,9 +20,9 @@
 static int32_t wrap(int32_t a)
 {
   while (a < 0)
-    a += 0x1680;
-  while (a > 0x1680)
-    a -= 0x1680;
+    a += TURN;
+  while (a > TURN)
+    a -= TURN;
   return a;
 }
 
@@ -91,7 +91,7 @@ static void needles(struct sr *g, uint32_t car, int32_t split)
   tri(g, x - asr(s, 7), y - asr(c, 7), x + asr(c, 10), y - asr(s, 10), x - asr(c, 10), y + asr(s, 10), 0x12);
 
   /* &5B2B0: pitch. */
-  a = 0x1680 - ((asr(rd32(g, car + 0x70), 4) & ~3) + 0x5A0);
+  a = TURN - ((asr(rd32(g, car + 0x70), 4) & ~3) + TURN / 4);
   a = wrap(a);
   s = rd32(g, COS + (uint32_t)a);
   c = rd32(g, SIN + (uint32_t)a);

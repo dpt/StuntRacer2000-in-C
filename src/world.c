@@ -771,9 +771,9 @@ static void insert_matrix(struct sr *g)
   {
     a = (uint32_t)rd32(g, M_ANGLES + (uint32_t)i * 4);
     wr32(g, out, rd32(g, COS + a));
-    wr32(g, out + 4, rd32(g, COS + a + 0x5A0));
+    wr32(g, out + 4, rd32(g, COS + a + TURN / 4));
     wr32(g, out + 8, rd32(g, SIN + a));
-    wr32(g, out + 12, rd32(g, SIN + a + 0x5A0));
+    wr32(g, out + 12, rd32(g, SIN + a + TURN / 4));
     out += 16;
   }
 }
@@ -938,9 +938,9 @@ static void anim_wave(struct sr *g)
 
   a = rd32(g, A_2B4A0) + rd32(g, A_2B4A4);
   if (a < 0)
-    a += 0x1680;
-  if (a > 0x1680)
-    a -= 0x1680;
+    a += TURN;
+  if (a > TURN)
+    a -= TURN;
   wr32(g, A_2B4A0, a);
   sl = (uint32_t)rd32(g, A_2B4A8);
   fp = (uint32_t)rd32(g, A_2B4AC);
@@ -952,7 +952,7 @@ static void anim_wave(struct sr *g)
     wr32(g, sl + 0x8C, h);
     a -= sb;
     if (a < 0)
-      a += 0x1680;
+      a += TURN;
     h = wave(rd32(g, fp + (uint32_t)a));
     wr32(g, sl + 0x68, h);
     wr32(g, sl + 0x74, h);
@@ -1025,7 +1025,7 @@ static void anim_bridge(struct sr *g)
 
   a = rd32(g, A_2B634) - 0x28;
   if (a < 0)
-    a += 0x1680;
+    a += TURN;
   wr32(g, A_2B634, a);
   h = (int32_t)((uint32_t)rd32(g, (uint32_t)rd32(g, A_2B638) + ((uint32_t)a & ~3u)) << 3) - 0x4000;
   if (h > 0)

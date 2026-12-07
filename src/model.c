@@ -47,9 +47,9 @@ void model_matrix_from(struct sr *g, uint32_t angles, uint32_t m)
   {
     o = rd32(g, angles + (uint32_t)i * 4);
     wr32(g, m, rd32(g, COS + (uint32_t)o));
-    wr32(g, m + 4, rd32(g, COS + (uint32_t)o + 0x5A0));
+    wr32(g, m + 4, rd32(g, COS + (uint32_t)o + TURN / 4));
     wr32(g, m + 8, rd32(g, SIN + (uint32_t)o));
-    wr32(g, m + 12, rd32(g, SIN + (uint32_t)o + 0x5A0));
+    wr32(g, m + 12, rd32(g, SIN + (uint32_t)o + TURN / 4));
     m += 16;
   }
 }
@@ -155,7 +155,7 @@ void model_horizon(struct sr *g)
   int32_t  dx;
   int32_t  dy;
 
-  a = rd32(g, M_ANGLES + 4) - 0x5A0;
+  a = rd32(g, M_ANGLES + 4) - TURN / 4;
   if (a < 0)
     a = -a;
   if (a < 0xC8)
@@ -956,7 +956,7 @@ void model_scene(struct sr *g,
       depth = (int32_t)(0u - (uint32_t)depth);
     t = asr((int32_t)((uint32_t)iabs(rd32(g, hd + 0x24)) * (uint32_t)iabs(rd32(g, COS + (uint32_t)rd32(g, M_ANGLES)))), 12) +
         asr((int32_t)((uint32_t)iabs(rd32(g, hd + 0x1C)) *
-                      (uint32_t)iabs(rd32(g, COS + 0x5A0 + (uint32_t)rd32(g, M_ANGLES)))), 12);
+                      (uint32_t)iabs(rd32(g, COS + TURN / 4 + (uint32_t)rd32(g, M_ANGLES)))), 12);
     key = depth + iabs(t);
     if (camz <= 0 && cull == 5)
       continue;

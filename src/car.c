@@ -41,9 +41,9 @@ static int32_t cos_at(struct sr *g, uint32_t off)
 static int32_t wrap(int32_t a)
 {
   if (a < 0)
-    a += 0x5A0000;
-  if (a > 0x5A0000)
-    a -= 0x5A0000;
+    a += CAR_TURN;
+  if (a > CAR_TURN)
+    a -= CAR_TURN;
   return a;
 }
 
@@ -77,7 +77,7 @@ int32_t car_angle(struct sr *g, int32_t fp, int32_t ip, uint32_t ret)
     r6 = rd32(g, A_5E34C + (uint32_t)arc_div(shl(sb, 10), sl) * 4);
     if (ip <= 0)
     {
-      r1 = 0xB40;
+      r1 = TURN / 2;
       if (fp < 0)
         r1 += r6;
       else if (fp > 0)
@@ -91,7 +91,7 @@ int32_t car_angle(struct sr *g, int32_t fp, int32_t ip, uint32_t ret)
       else if (fp < 0)
         r1 -= r6;
       if (r1 < 0)
-        r1 += 0x1680;
+        r1 += TURN;
     }
   }
   else
@@ -99,7 +99,7 @@ int32_t car_angle(struct sr *g, int32_t fp, int32_t ip, uint32_t ret)
     r6 = rd32(g, A_5E34C + (uint32_t)arc_div(shl(sl, 10), sb) * 4);
     if (fp <= 0)
     {
-      r1 = 0x10E0;
+      r1 = TURN * 3 / 4;
       if (ip > 0)
         r1 += r6;
       else if (ip < 0)
@@ -107,7 +107,7 @@ int32_t car_angle(struct sr *g, int32_t fp, int32_t ip, uint32_t ret)
     }
     else
     {
-      r1 = 0x5A0;
+      r1 = TURN / 4;
       if (ip < 0)
         r1 += r6;
       else if (ip > 0)
@@ -129,9 +129,9 @@ static void matrix(struct sr *g)
   {
     a = (uint32_t)rd32(g, R_ANGLES + (uint32_t)i * 4);
     wr32(g, out, cos_at(g, a));
-    wr32(g, out + 4, cos_at(g, a + 0x5A0));
+    wr32(g, out + 4, cos_at(g, a + TURN / 4));
     wr32(g, out + 8, sin_at(g, a));
-    wr32(g, out + 12, sin_at(g, a + 0x5A0));
+    wr32(g, out + 12, sin_at(g, a + TURN / 4));
     out += 16;
   }
 }
@@ -345,14 +345,14 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
       if (g->key_state[lr != 1 ? 0x79 : 0x56] && !g->key_state[0x6A])
       {
         r3 += 0x50;
-        if (r3 > 0x1680)
-          r3 -= 0x1680;
+        if (r3 > TURN)
+          r3 -= TURN;
       }
       if (g->key_state[lr != 1 ? 0x19 : 0x45])
       {
         r3 -= 0x50;
         if (r3 < 0)
-          r3 += 0x1680;
+          r3 += TURN;
       }
       if (g->key_state[lr != 1 ? 0x29 : 0x46] && !g->key_state[0x6A])
       {
@@ -377,12 +377,12 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
     return;
   }
   r3 += asr(F(0x58), 10);
-  if (r3 > 0x1680)
-    r3 -= 0x1680;
+  if (r3 > TURN)
+    r3 -= TURN;
   r3 &= ~3;
   sb = F(0x5C);
-  if (sb > 0x2D0000)
-    sb -= 0x5A0000;
+  if (sb > CAR_TURN / 2)
+    sb -= CAR_TURN;
   sb = asr(sb, 10) & ~3;
   sl = F(0x9C);
   if (sb > sl + 0x80)
@@ -417,11 +417,11 @@ static int32_t rev_power(int32_t lr)
 /* Snap the heading to a multiple of 90 degrees when within &6000. */
 static int32_t snap(int32_t r2)
 {
-  static const int32_t t[3] = { 0x168000, 0x2D0000, 0x438000 };
+  static const int32_t t[3] = { CAR_TURN / 4, CAR_TURN / 2, CAR_TURN * 3 / 4 };
   int32_t              fp;
   int                  i;
 
-  if (r2 < 0x6000 || r2 > 0x59A000)
+  if (r2 < 0x6000 || r2 > CAR_TURN - 0x6000)
     return 0;
   for (i = 0; i < 3; i++)
   {
@@ -487,16 +487,16 @@ static void controls(struct sr *g, uint32_t car)
   if (F(0x88) != 1)
   {
     fp = r4 - F(0xD0);
-    if (fp > 0x2D0000)
-      fp = 0x5A0000 - fp;
-    if (fp < -0x2D0000)
-      fp += 0x5A0000;
+    if (fp > CAR_TURN / 2)
+      fp = CAR_TURN - fp;
+    if (fp < -CAR_TURN / 2)
+      fp += CAR_TURN;
     S(0xD4, fp);
     fp = r2 - F(0xD8);
-    if (fp > 0x2D0000)
-      fp = 0x5A0000 - fp;
-    if (fp < -0x2D0000)
-      fp += 0x5A0000;
+    if (fp > CAR_TURN / 2)
+      fp = CAR_TURN - fp;
+    if (fp < -CAR_TURN / 2)
+      fp += CAR_TURN;
     S(0xDC, fp);
   }
   S(0xD0, r4);
@@ -642,7 +642,7 @@ L5BE18:
   if ((fp == -10 || fp == -8) && F(0x88) != 1)
   {
     sb = shl(iabs(sb), 2);
-    if (iabs(r3 - 0x168000) < sb || iabs(r3 - 0x438000) <= sb)
+    if (iabs(r3 - CAR_TURN / 4) < sb || iabs(r3 - CAR_TURN * 3 / 4) <= sb)
       wr32(g, G_LOOP, 7);
   }
 }
@@ -655,10 +655,10 @@ static void surface_angles(struct sr *g, uint32_t car)
   r1 = car_angle(g, asr(rd32(g, P_LEFT + 4) + rd32(g, P_RIGHT + 4), 1) - rd32(g, P_CENTRE + 4), 0x64, 0x5CECC);
   if (rd32(g, P_CENTRE) == -8)
   {
-    if (r1 > 0x10E0)
-      r1 = r1 - 0x10E0 + 0x5A0;
-    if (r1 < 0x5A0)
-      r1 = 0x10E0 - (0x5A0 - r1);
+    if (r1 > TURN * 3 / 4)
+      r1 = r1 - TURN * 3 / 4 + TURN / 4;
+    if (r1 < TURN / 4)
+      r1 = TURN * 3 / 4 - (TURN / 4 - r1);
   }
   S(0x5C, shl(r1, 10));
   r1 = car_angle(g, rd32(g, P_LEFT + 4) - rd32(g, P_RIGHT + 4), 0x78, 0x5CF2C);
@@ -686,7 +686,7 @@ static void probe_ground(struct sr *g, uint32_t car)
 
   wr32(g, G_RETRY, 0);
 L5C3EC:
-  wr32(g, R_ANGLES, 0x1680 - (int32_t)idx(F(0x58)));
+  wr32(g, R_ANGLES, TURN - (int32_t)idx(F(0x58)));
   wr32(g, A_5D2B8, 0);
   wr32(g, A_5D2BC, 0);
   matrix(g);
@@ -793,9 +793,9 @@ static void move(struct sr *g, uint32_t car)
     {
       r2 = rd32(g, G_MODE) == 3 ? 0x2800 : 0xA000;
       r1 = F(0x5C);
-      if (r1 > 0x168000)
+      if (r1 > CAR_TURN / 4)
         r2 = -r2;
-      if (r1 > 0x438000)
+      if (r1 > CAR_TURN * 3 / 4)
         r2 = -r2;
       S(0x5C, wrap(r1 + r2));
       r2 = F(0xA0);
@@ -889,7 +889,7 @@ L5C140:
       r1 = car_angle(g, asr(r5, 4), asr(r4, 4), 0x5C2F4);
       r3 = r1 - asr(F(0x58), 10);
       if (r3 < 0)
-        r3 += 0x1680;
+        r3 += TURN;
       r3 = cos_at(g, (uint32_t)(r3 & ~3));
       r1 &= ~3;
       r2 = asr(asr(F(0x7C), 4) * cos_at(g, (uint32_t)r1) + asr(F(0x80), 4) * sin_at(g, (uint32_t)r1), 11);
@@ -1166,8 +1166,8 @@ L5CB34:
   if (r1 >= 0x50000)
   {
     r2 = F(0x5C);
-    if (r2 > 0x2D0000)
-      r2 = 0x5A0000 - r2;
+    if (r2 > CAR_TURN / 2)
+      r2 = CAR_TURN - r2;
     if (r2 <= 0x20000)
     {
       r2 = ~(asr(r1, 1) - asr(r1, 3));
@@ -1184,7 +1184,7 @@ L5CB34:
     }
   }
   r2 = F(0xD0);   /* &5CCB8: upside down */
-  if (r2 >= 0x168000 && r2 <= 0x438000)
+  if (r2 >= CAR_TURN / 4 && r2 <= CAR_TURN * 3 / 4)
     bump(g, car);
 }
 
@@ -1226,12 +1226,12 @@ static void draw(struct sr *g, uint32_t car)
     S(0x10, r5);
     S(0x14, r6);
   }
-  r7 = 0x1680 - r1 - 0x5A0;
+  r7 = TURN - r1 - TURN / 4;
   if (r7 < 0)
-    r7 += 0x1680;
+    r7 += TURN;
   S(0x1C, r7);
   S(0x20, r3);
-  S(0x24, 0x1680 - r2);
+  S(0x24, TURN - r2);
   S(0x28, r4);
   S(0x2C, r5);
   S(0x30, r6);
@@ -1246,8 +1246,8 @@ static void draw(struct sr *g, uint32_t car)
     if (lr == 2)
     {
       r7 += shl(asr(F(0xD8), 12), 2);
-      if (r7 > 0x1680)
-        r7 -= 0x1680;
+      if (r7 > TURN)
+        r7 -= TURN;
       r8 += F(0x9C);
       if (r8 < 0)
         r8 = 0;
@@ -1376,7 +1376,7 @@ static void particles(struct sr *g)
     a1 = a1 + asr(a1, 2) + asr(a1, 3);
     a2 = a0 - a1;
     if (a2 < 0)
-      a2 += 0x1680;
+      a2 += TURN;
     world_insert(g, a0 & ~3, a1 & ~3, a2 & ~3, r3, r4, r5, 0, 0, sb, r2, 0x5B114);
   }
   r2 = 1 - rd32(g, V_WARN); /* flash colour for the next frame */
