@@ -307,8 +307,8 @@ void game_replay(struct sr *g)
   wr32(g, R_RADAR + 4, 0);
   wr32(g, R_TAG, 0);     /* !wk% */
   wr32(g, R_RANKED, 0);     /* !xk%: no race positions */
-  wr32(g, A_75060, 0);     /* !Ak% = FNJ(0) */
-  wr32(g, A_75064, 0);     /* !Bk% */
+  wr32(g, R_DEVICE, 0);     /* !Ak% = FNJ(0) */
+  wr32(g, R_DEVICE + 4, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck%: the recordings drive every car */
   wr32(g, A_6FB4C, 0);     /* !Kk% */
   wr32(g, A_715D4, 3);     /* !Ik% */
@@ -330,8 +330,8 @@ static void video(struct sr *g, int32_t state, int32_t look)
   wr32(g, R_RADAR + 4, 0);
   wr32(g, R_TAG, 0);     /* !wk% */
   wr32(g, R_RANKED, 0);     /* !xk% */
-  wr32(g, A_75060, 0);     /* !Ak% */
-  wr32(g, A_75064, 0);     /* !Bk% */
+  wr32(g, R_DEVICE, 0);     /* !Ak% */
+  wr32(g, R_DEVICE + 4, 0);     /* !Bk% */
   wr32(g, R_LIVE, 0);     /* !Ck% */
   wr32(g, R_INPUTS, players);     /* !Dk% */
   wr32(g, R_PLAYERS, players);     /* !Ek% */

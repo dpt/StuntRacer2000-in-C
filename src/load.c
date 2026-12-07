@@ -35,14 +35,14 @@ static const uint32_t setting[][2] =
   { D_SLOT1, 4 },   /* copies kept with the recording */
   { D_VIEW, 4 },
   { R_LIVE, 2 },   /* a live race */
-  { A_6F73C, 2 },
+  { R_BANK_MODE, 2 },
   { R_RANKED, 1 },   /* !xk%: computer cars race */
   { MESSAGES_PTR, MESSAGES }, /* the Messages file */
   { A_6FCA8, 7 },   /* the screen mode's palette entries */
   { A_6FC40, 1 },
   { A_6FC4C, 1 },
   { A_74928, 7 },
-  { A_710E4, 1 },
+  { R_ENGINE_SOUND, 1 },
 };
 
 /* Unpack dir/name, trying the host file type suffixes, to dst (cap bytes).

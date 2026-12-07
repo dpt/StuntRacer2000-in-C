@@ -269,7 +269,7 @@
 #define R_RESET_PITCH 0x6F198u  /* the Transport pitch */
 #define A_6F72C 0x6F72Cu
 #define A_6F730 0x6F730u
-#define A_6F73C 0x6F73Cu
+#define R_BANK_MODE 0x6F73Cu  /* !uk%: the screen bank to draw on, or 2 to draw on each in turn and flip */
 #define R_REPLAY 0x6FB18u  /* 1 while a replay plays */
 #define R_CHECKPOINTS 0x6FB34u  /* 5 words: the checkpoints' fine grid cells (trailer +64) */
 #define A_6FB4C 0x6FB4Cu
@@ -337,20 +337,18 @@
 #define A_7108C 0x7108Cu
 #define A_71090 0x71090u
 #define A_71098 0x71098u
-#define A_710E4 0x710E4u
+#define R_ENGINE_SOUND 0x710E4u  /* 1 (!Pk%): race_start attaches the engine voices */
 #define R_ANIM_SPEED 0x710ECu  /* the track's animation speed (trailer +8) */
 #define A_715D4 0x715D4u
 #define FONT_SMALL 0x71A54u  /* the small font: 8x8, 32 bytes a glyph */
 #define FONT_BIG 0x73AB4u  /* the big font's glyph table: 16x16, AND and OR masks */
 #define A_73AB8 0x73AB8u
 #define R_INPUTS 0x7503Cu  /* players reading the keys */
-#define A_75044 0x75044u
-#define A_75048 0x75048u
+#define R_SERIAL 0x75044u  /* 2 words (!vl%, !ul%): the serial link's error flags, &FF while it works */
 #define R_EXIT 0x7504Cu  /* &FF while racing; 0 ended, &FE quit, 10 a session's replay done */
 #define R_CAMERA 0x75050u  /* the camera chosen in a replay, &FF for none */
 #define R_STREAM_FULL 0x7505Cu  /* the slot whose buffer filled, &FF for none */
-#define A_75060 0x75060u
-#define A_75064 0x75064u
+#define R_DEVICE 0x75060u  /* 2 words: the players' input devices (!Ak%, !Bk%), FNJ of the driver's: 0 keys, 3 mouse, 5 joystick; 1 both on the keys */
 #define A_75070 0x75070u
 #define R_STREAMS 0x75090u  /* the streams' buffers, &1000 bytes a slot */
 #define R_STEP_START 0x750A8u  /* the frame each slot's current step began */

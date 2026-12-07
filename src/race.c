@@ -602,13 +602,13 @@ static void lap_check(struct sr *g, int32_t p)
 static void race_step(struct sr *g, int32_t r0, int32_t r1)
 {
   wr32(g, A_6F730, r1);
-  if (rd32(g, A_6F73C) != 2)
-    wr32(g, V_BANK, rd32(g, A_6F73C));
+  if (rd32(g, R_BANK_MODE) != 2)
+    wr32(g, V_BANK, rd32(g, R_BANK_MODE));
   wr32(g, A_5ACA8, r0);
   wr32(g, A_6F72C, r0);
   race_frame(g);
   /* &6F8D0: wait for the flip by the vsync event (the platform's job) */
-  if (rd32(g, A_6F730) != 0 && rd32(g, A_6F73C) == 2)
+  if (rd32(g, A_6F730) != 0 && rd32(g, R_BANK_MODE) == 2)
     wr32(g, R_FLIPPED, 0xFF);
 }
 
@@ -998,10 +998,10 @@ static void stream_reset(struct sr *g)
   int32_t  v;
 
   sl = rd32(g, R_INPUTS);
-  if (rd32(g, A_75060) == 0 && rd32(g, A_75064) == 0 && sl == 2)
+  if (rd32(g, R_DEVICE) == 0 && rd32(g, R_DEVICE + 4) == 0 && sl == 2)
   {
-    wr32(g, A_75060, 1);
-    wr32(g, A_75064, 1);
+    wr32(g, R_DEVICE, 1);
+    wr32(g, R_DEVICE + 4, 1);
   }
   if (rd32(g, R_LIVE) == 2)
   {
@@ -1023,8 +1023,8 @@ static void stream_reset(struct sr *g)
     wr32(g, R_STREAM_POS + i * 4, rd32(g, R_STREAMS + i * 4));
     wr32(g, R_STEP_START + i * 4, 0);
   }
-  wr32(g, A_75044, 0xFF);
-  wr32(g, A_75048, 0xFF);
+  wr32(g, R_SERIAL, 0xFF);
+  wr32(g, R_SERIAL + 4, 0xFF);
   wr32(g, R_STREAM_FULL, 0xFF);
   wr32(g, R_EXIT, 0xFF);
   wr32(g, R_CAMERA, 0xFF);
@@ -1033,9 +1033,9 @@ static void stream_reset(struct sr *g)
   wr32(g, R_FRAMES, 0);
   wr32(g, R_TOGGLE_HELD, 0);
   v = 0xFF;
-  if (rd32(g, A_75060) == 4)
+  if (rd32(g, R_DEVICE) == 4)
     v = rd32(g, R_P2_STREAM);
-  if (rd32(g, A_75064) == 4)
+  if (rd32(g, R_DEVICE + 4) == 4)
     v = rd32(g, R_P1_STREAM);
   wr32(g, A_75070, v);
 }
@@ -1061,7 +1061,7 @@ static void race_setup(struct sr *g, int32_t full)
   wr32(g, A_75B0C, 0);
   car_wipe(g);
   stream_reset(g);
-  if (rd32(g, A_710E4) == 1)
+  if (rd32(g, R_ENGINE_SOUND) == 1)
   {
     snd_attach(g, rd32(g, R_CHANNEL) + 1, "Engine");  /* &710DC */
     snd_attach(g, rd32(g, R_CHANNEL) + 3, "Engine");
