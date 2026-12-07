@@ -111,6 +111,7 @@ struct sr_host
   int         shot_at;   /* the frame drawn with `save` set, after which the game stops; -1 for none */
   int         dither;    /* 1 for a dither pattern fixed to the screen's rows, 0 for the original's per polygon */
   int         thin;      /* 1 to draw a pixel for a polygon's zero-width rows, 0 for the original's none */
+  int         far;       /* the draw distance multiplied by this, 1 for the original's */
 
   /* Show w by SR_H pixels of ARGB (w is SR_W, or twice it for the intro),
    * and with `save` keep them as a screenshot.

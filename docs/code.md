@@ -374,6 +374,16 @@ screen. Models with cull mode 0 or 2 are drawn at once. The others go into a
 list sorted by depth (`&23164`) and are drawn furthest first (`&25E3C`) after
 the walk.
 
+The model radius is the draw distance: the largest on the tracks is &F500.
+The port's `SR_FAR` (1 unless set) multiplies it. Two limits of the original
+come with it. The sort list has room for 200 nodes before `world_probe`'s
+literals at `&23B98` (a race uses about 60), so the C puts any nodes past
+that in an array of its own. The projection table's far part ends at
+`&51D04` (depth &25D00), which a radius of &F500 passes when doubled, so
+beyond it the C divides (&2BF200 / depth, as the table's entries are). Faces
+drop out by their own distance thresholds, which limit what is drawn more
+than the radius does, so `SR_FAR` divides the distance tested against them.
+
 Entries of negative type keep their world position and compare their depth
 with whatever R10 holds: the far threshold of an earlier entry, a list offset
 from `&23164` or a value left by `&24FD0`. The C reproduces the first two but

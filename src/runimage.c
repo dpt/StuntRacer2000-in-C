@@ -2412,6 +2412,7 @@ int sr_run(struct sr *g, const struct sr_host *h)
   p->h = h;
   g->dither = h->dither != 0;
   g->thin = h->thin != 0;
+  g->far = h->far;
   ok = run(p);
   free(p);
   return ok;
