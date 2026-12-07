@@ -30,6 +30,17 @@
 #define MUSIC -2  /* ExtensionMod, ExSound's voice */
 #define TICK 10000  /* the sequencer's period in us */
 
+/* A channel's flags: the gate changes and update waiting for the next
+ * buffer. The low five bits are kept.
+ */
+#define GATE_OFF 0x80
+#define GATE_ON 0x40
+#define SMOOTH 0x20
+#define PENDING (GATE_OFF | GATE_ON | SMOOTH)
+
+#define SWI_INSTALL_VOICE 0xEF040183u /* swi Sound_InstallVoice */
+#define SUB_R0_PC 0xE24F0u /* sub r0, pc, #imm, less its operand */
+
 static uint32_t w32(const uint8_t *d, uint32_t a)
 {
   return (uint32_t)d[a] | (uint32_t)d[a + 1] << 8 | (uint32_t)d[a + 2] << 16 | (uint32_t)d[a + 3] << 24;
@@ -65,11 +76,11 @@ static int add_voice(struct sr     *g,
     goto bad;
   v = &g->snd.voices[g->snd.nvoices];
   init = w32(d, 4);
-  if (init + 0x18 > len || w32(d, init + 4) >> 12 != 0xE24F0)
+  if (init + 0x18 > len || w32(d, init + 4) >> 12 != SUB_R0_PC)
     goto bad;
   seg = literal(d, init + 8);
   dat = literal(d, init + 0x14);
-  for (i = 8; i + 4 <= len && w32(d, i) != 0xEF040183u; i += 4)
+  for (i = 8; i + 4 <= len && w32(d, i) != SWI_INSTALL_VOICE; i += 4)
     ;
   if (i + 4 > len || seg >= len || dat >= len)
     goto bad;
@@ -283,7 +294,7 @@ void snd_control(struct sr *g,
   {
     return;
   }
-  pending_start = (c->flags & 0xC0) == 0x40;
+  pending_start = (c->flags & (GATE_OFF | GATE_ON)) == GATE_ON;
   c->amp = (uint8_t)(a & 0x7F);
   if (pitch >= 0x8000)
   {
@@ -301,13 +312,13 @@ void snd_control(struct sr *g,
     dur = 0x0FFFFFFF;
   if ((uint32_t)dur * 5 != 0)
     c->dur = (int32_t)((uint32_t)dur * 5);
-  c->flags &= 0x1F;
+  c->flags &= (uint8_t)~PENDING;
   if ((a & 0x7F) == 0)
-    c->flags |= 0x80;
+    c->flags |= GATE_OFF;
   if (a & 0x80)
-    c->flags |= pending_start ? 0x40 : 0x20;
+    c->flags |= pending_start ? GATE_ON : SMOOTH;
   else
-    c->flags |= 0x40;
+    c->flags |= GATE_ON;
 }
 
 /* One buffer of channel c into acc (left, right). */
@@ -329,7 +340,7 @@ static void fill(struct sr *g, struct snd_chan *c, int32_t *acc)
   if (c->voice == MUSIC)
   {
     /* VIDC log bytes; +-4080 linear is the >snd.voices' +-128 * 32 */
-    c->flags &= 0x1F;
+    c->flags &= (uint8_t)~PENDING;
     music_fill(g, (int)(c - g->snd.chan), log, BUFFER);
     for (i = 0; i < BUFFER; i++)
     {
@@ -338,18 +349,18 @@ static void fill(struct sr *g, struct snd_chan *c, int32_t *acc)
     }
     return;
   }
-  if (c->flags & 0x80)
+  if (c->flags & GATE_OFF)
   {
     c->active = 0;
   }
-  else if ((c->flags & 0x40) && c->voice >= 0)
+  else if ((c->flags & GATE_ON) && c->voice >= 0)
   {
     c->active = 1;
     c->seg = 0;
     c->rep = g->snd.voices[c->voice].seg[0].count;
     c->page = 0;
   }
-  c->flags &= 0x1F;
+  c->flags &= (uint8_t)~PENDING;
   if (!c->active || c->amp == 0)
     return;
   v = &g->snd.voices[c->voice];
