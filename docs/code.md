@@ -316,6 +316,10 @@ banks of &A000 bytes from `&1FEC000`. A colour byte holds two nibbles: even
 pixels take the low one and odd pixels the high one. Polygons swap the nibbles
 on every other row, so two-nibble colours dither. Lines (`n` = 2) do not swap,
 and their single edge pixels take the swapped nibble.
+The swap starts afresh at each polygon's top row, so neighbouring faces whose
+tops differ in parity don't join, and a face's pattern flips as its top moves.
+The port's `SR_DITHER` (on unless 0) starts odd-topped polygons swapped
+instead, fixing the pattern to the window's rows.
 
 `&C6B0` (R0 = points, R1 = colour, R2 = count 2–8) moves the points by half the
 window in place, copies the first point after the last, walks each edge into

@@ -109,6 +109,7 @@ struct sr_host
   int         league;    /* with track, a practice there, without the front end; 0 for the front end */
   int         track;
   int         shot_at;   /* the frame drawn with `save` set, after which the game stops; -1 for none */
+  int         dither;    /* 1 for a dither pattern fixed to the screen's rows, 0 for the original's per polygon */
 
   /* Show w by SR_H pixels of ARGB (w is SR_W, or twice it for the intro),
    * and with `save` keep them as a screenshot.

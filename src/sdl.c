@@ -497,6 +497,8 @@ int main(int argc, char **argv)
   h.league = argc == 4 ? atoi(argv[2]) : 0;
   h.track = argc == 4 ? atoi(argv[3]) : 0;
   h.shot_at = env != NULL ? atoi(env) : -1;
+  env = getenv("SR_DITHER");
+  h.dither = env == NULL || atoi(env) != 0;  /* unset: on; 0 for the original's */
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;

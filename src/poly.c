@@ -262,6 +262,12 @@ static void fill(struct sr *g)
   pat = rd8(g, P_COLOUR);
   top = rd32(g, P_TOP);
   rows = rd32(g, P_BOTTOM) - top;
+  /* Port option: the original starts each polygon's pattern on its top row,
+   * so neighbours with tops of opposite parity don't join and a polygon's
+   * pattern flips as its top moves. g->dither locks it to the window's rows.
+   */
+  if (g->dither && (top & 1))
+    pat = (pat >> 4 | pat << 4) & 0xFF;
   a = EDGE_L + (uint32_t)top * 8;
   row = (uint32_t)rd32(g, P_SCREEN) + (uint32_t)top * ROW;
   for (;;)

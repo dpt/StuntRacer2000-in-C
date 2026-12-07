@@ -2410,6 +2410,7 @@ int sr_run(struct sr *g, const struct sr_host *h)
     return 1;
   p->g = g;
   p->h = h;
+  g->dither = h->dither != 0;
   ok = run(p);
   free(p);
   return ok;
