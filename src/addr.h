@@ -34,6 +34,16 @@
 /* ----- from world.h ----- */
 
 #define TRACK 0x5444Cu /* track buffer */
+/* The two grids over the object list: a header of five words, then the
+ * cells. The coarse grid stores its origin negated.
+ */
+#define FINE_GRID (TRACK + 0x2800u - GRID_CELLS)
+#define COARSE_GRID (TRACK + 0x5000u - GRID_CELLS)
+#define GRID_COLS 0x00u
+#define GRID_ROWS 0x04u
+#define GRID_X 0x08u
+#define GRID_Y 0x0Cu
+#define GRID_CELLS 0x14u
 #define MODELS 0x2B8CCu /* 256 model pointers */
 #define SIN 0x51F44u /* sine, 4096 = 1.0, &5A0 entries per turn, indexed by byte offset */
 #define COS 0x524E4u
@@ -204,12 +214,6 @@
 #define A_2B63C 0x2B63Cu
 #define A_3CA60 0x3CA60u
 #define A_4AFF0 0x4AFF0u
-#define A_56C40 0x56C40u
-#define A_56C44 0x56C44u
-#define A_59438 0x59438u
-#define A_5943C 0x5943Cu
-#define A_59440 0x59440u
-#define A_59444 0x59444u
 #define A_5A5D8 0x5A5D8u
 #define A_5ACA4 0x5ACA4u
 #define A_5ACA8 0x5ACA8u

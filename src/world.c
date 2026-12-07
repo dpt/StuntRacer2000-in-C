@@ -666,7 +666,7 @@ static struct hit handler(struct sr *g,
   }
 }
 
-/* Search one grid level for the cell under (x, y). Returns the first record
+/* Search one grid (header hdr) for the cell under (x, y). Returns the first record
  * address (0 if none) and sets *count to the record count minus one.
  */
 static uint32_t grid_cell(struct sr *g,
@@ -682,18 +682,18 @@ static uint32_t grid_cell(struct sr *g,
   int32_t  w;
   int32_t  cell;
 
-  u = (uint32_t)x + (uint32_t)(add ? rd32(g, hdr - 0xC) : -rd32(g, hdr - 0xC));
-  v = (uint32_t)y + (uint32_t)(add ? rd32(g, hdr - 8) : -rd32(g, hdr - 8));
+  u = (uint32_t)x + (uint32_t)(add ? rd32(g, hdr + GRID_X) : -rd32(g, hdr + GRID_X));
+  v = (uint32_t)y + (uint32_t)(add ? rd32(g, hdr + GRID_Y) : -rd32(g, hdr + GRID_Y));
   if ((int32_t)u < 0 || (int32_t)v < 0)
     return 0;
-  w = rd32(g, hdr - 0x14);
+  w = rd32(g, hdr + GRID_COLS);
   u >>= shift;
   if ((int32_t)u >= w)
     return 0;
   v >>= shift;
-  if ((int32_t)v >= rd32(g, hdr - 0x10))
+  if ((int32_t)v >= rd32(g, hdr + GRID_ROWS))
     return 0;
-  cell = rd32(g, hdr + ((uint32_t)w * v + u) * 4);
+  cell = rd32(g, hdr + GRID_CELLS + ((uint32_t)w * v + u) * 4);
   *count = cell & 0xFF;
   return TRACK + (uint32_t)asr(cell, 8);
 }
@@ -743,10 +743,10 @@ void world_probe(struct sr *g, int32_t x, int32_t y, int32_t z)
   do
   {
     count = 0;
-    rec = grid_cell(g, TRACK + 0x2800, x + fp, y + ip, 0, 13, &count);
+    rec = grid_cell(g, FINE_GRID, x + fp, y + ip, 0, 13, &count);
     if (rec != 0 && probe_cell(g, rec, count, x, y))
       return;
-    rec = grid_cell(g, TRACK + 0x5000, x + 2 * fp, y + 2 * ip, 1, 14, &count);
+    rec = grid_cell(g, COARSE_GRID, x + 2 * fp, y + 2 * ip, 1, 14, &count);
     if (rec != 0 && probe_cell(g, rec, count, x, y))
       return;
     fp -= 0x2000; /* &23E7C: next of the 9 offsets */

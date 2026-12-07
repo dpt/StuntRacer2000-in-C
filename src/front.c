@@ -330,17 +330,17 @@ static int map_key(struct sr *g, struct front *f, int key)
     go(f, PRACTICE);
     return FRONT_MENU;
   }
-  wk = rd32(g, A_56C40);
-  xk = rd32(g, A_56C44);
+  wk = rd32(g, FINE_GRID + GRID_X);
+  xk = rd32(g, FINE_GRID + GRID_Y);
   step = 2048 + 1024 * (f->map_zoom - 6);
-  lo_x = wk < rd32(g, A_59440) ? wk : rd32(g, A_59440); /* cl%: FNO */
-  lo_y = xk < rd32(g, A_59444) ? xk : rd32(g, A_59444); /* dl% */
-  hi_x = wk + rd32(g, A_59438) * 8192;   /* el%: FNP of Yk% and al% */
-  if (hi_x < wk + rd32(g, A_59438) * 16384)
-    hi_x = wk + rd32(g, A_59438) * 16384;
-  hi_y = xk + rd32(g, A_5943C) * 8192;   /* fl% */
-  if (hi_y < xk + rd32(g, A_5943C) * 16384)
-    hi_y = xk + rd32(g, A_5943C) * 16384;
+  lo_x = wk < rd32(g, COARSE_GRID + GRID_X) ? wk : rd32(g, COARSE_GRID + GRID_X); /* cl%: FNO */
+  lo_y = xk < rd32(g, COARSE_GRID + GRID_Y) ? xk : rd32(g, COARSE_GRID + GRID_Y); /* dl% */
+  hi_x = wk + rd32(g, COARSE_GRID + GRID_COLS) * 8192;   /* el%: FNP of Yk% and al% */
+  if (hi_x < wk + rd32(g, COARSE_GRID + GRID_COLS) * 16384)
+    hi_x = wk + rd32(g, COARSE_GRID + GRID_COLS) * 16384;
+  hi_y = xk + rd32(g, COARSE_GRID + GRID_ROWS) * 8192;   /* fl% */
+  if (hi_y < xk + rd32(g, COARSE_GRID + GRID_ROWS) * 16384)
+    hi_y = xk + rd32(g, COARSE_GRID + GRID_ROWS) * 16384;
   if (key == KEY_LEFT && f->map_x <= hi_x)
     f->map_x += step;
   else if (key == KEY_RIGHT && f->map_x >= lo_x)
