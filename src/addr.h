@@ -171,20 +171,18 @@
 /* ----- addresses not yet named: rename as their meaning is found ----- */
 
 #define A_0C048 0x0C048u
-#define A_2437C 0x2437Cu
-#define A_2438C 0x2438Cu
-#define A_24390 0x24390u
+#define I_Z 0x2437Cu  /* world_insert's z */
+#define I_TYPE 0x2438Cu  /* world_insert's type */
+#define I_MODEL 0x24390u  /* the type, or the far model, indexing I_MODELS */
 #define M_FREE 0x24394u  /* where the next model copy goes */
 #define M_FREE_START 0x24398u  /* M_FREE at the start of a frame */
 #define M_SLOTS 0x2439Cu  /* models in MODELS; the cars' and objects' copies follow */
 #define M_SLOTS_START 0x243A0u  /* M_SLOTS at the start of a frame */
-#define A_243A8 0x243A8u
-#define A_243AC 0x243ACu
-#define A_243B4 0x243B4u
-#define A_24480 0x24480u
+#define I_RET 0x243A8u  /* world_insert's caller's return address */
+#define I_DETAIL 0x243ACu  /* 1 near, 2 far */
+#define I_MODELS 0x243B4u  /* the models world_insert copies, a word per type */
+#define I_SHADOWS 0x24480u  /* the shadows' models, a word per type 0-2 */
 #define S_COUNT_START 0x249B0u  /* the track objects before the cars' */
-#define A_255C8 0x255C8u
-#define A_255CC 0x255CCu
 #define MAP_ZOOM 0x25B58u  /* the plan's zoom, a shift */
 #define MAP_X 0x25B5Cu  /* the plan's origin */
 #define MAP_Y 0x25B60u
@@ -382,7 +380,7 @@
 #define D_SABOTAGE 0x7BE14u
 #define D_SABOTAGE_AT 0x7BE18u  /* the sabotage's position (to [&5ACD8]) */
 #define D_DISTANCES 0x7BE1Cu  /* 6 words: race distances in 1/100 mile */
-#define A_4A74C 0x4A74Cu
+#define M_COPIES_END 0x4A74Cu  /* the end of the model copies' space */
 #define A_5A5DC 0x5A5DCu
 #define SPARKS 0x60098u   /* SPARK_COUNT slots of SPARK_SIZE bytes (car.h) */
 #define TERRAIN_NAMES 0x6E05Cu  /* Yp%: the track types' names, 16 bytes each (FN_) */

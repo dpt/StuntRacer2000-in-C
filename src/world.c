@@ -881,36 +881,36 @@ void world_insert(struct sr *g,
 
   if (rd32(g, S_COUNT) >= 0x1F4)
     return;
-  wr32(g, A_2437C, z);
-  wr32(g, A_243A8, (int32_t)ret);
+  wr32(g, I_Z, z);
+  wr32(g, I_RET, (int32_t)ret);
   lim = (type == 4 || type == 5) ? 0x800000 : 0x400000;
   far = d1;
   if (far < d2)
     far = d2;
   if (far < d3)
     far = d3;
-  wr32(g, A_2438C, type);
-  wr32(g, A_24390, far <= lim ? type : far);
-  wr32(g, A_243AC, far <= lim ? 1 : 2);
+  wr32(g, I_TYPE, type);
+  wr32(g, I_MODEL, far <= lim ? type : far);
+  wr32(g, I_DETAIL, far <= lim ? 1 : 2);
   wr32(g, M_ANGLES, a2);
-  wr32(g, A_255C8, a1);
-  wr32(g, A_255CC, a0);
+  wr32(g, M_ANGLES + 4, a1);
+  wr32(g, M_ANGLES + 8, a0);
   insert_matrix(g);
 
-  src = (uint32_t)rd32(g, A_243B4 + (uint32_t)rd32(g, A_24390) * 4);
+  src = (uint32_t)rd32(g, I_MODELS + (uint32_t)rd32(g, I_MODEL) * 4);
   model_slot(g, (uint32_t)rd32(g, M_FREE));
   dst = copy_model(g, src, (uint32_t)rd32(g, M_FREE), 0);
-  if (dst >= A_4A74C)   /* &24360: display list full */
+  if (dst >= M_COPIES_END)   /* &24360: display list full */
   {
     wr32(g, M_SLOTS, rd32(g, M_SLOTS) - 1);
     return;
   }
   wr32(g, M_FREE, (int32_t)dst);
   add_record(g, x, y, z);
-  if (type >= 3 || rd32(g, A_2437C) > 0)
+  if (type >= 3 || rd32(g, I_Z) > 0)
     return;
 
-  src = (uint32_t)rd32(g, A_24480 + (uint32_t)type * 4);
+  src = (uint32_t)rd32(g, I_SHADOWS + (uint32_t)type * 4);
   model_slot(g, (uint32_t)rd32(g, M_FREE));
   dst = copy_model(g, src, (uint32_t)rd32(g, M_FREE), 1);
   wr32(g, M_FREE, (int32_t)dst);
