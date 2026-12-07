@@ -30,19 +30,19 @@ static inline int32_t iabs(int32_t v)
 /* A change per frame, as a change per step. */
 static inline int32_t rate_step(const struct sr *g, int32_t x)
 {
-  return g->hz == 10 ? x : (int32_t)((int64_t)x * 10 / g->hz);
+  return g->hz == ORIG_HZ ? x : (int32_t)((int64_t)x * ORIG_HZ / g->hz);
 }
 
 /* A change over one step, as the change over a frame. */
 static inline int32_t rate_frame(const struct sr *g, int32_t x)
 {
-  return g->hz == 10 ? x : (int32_t)((int64_t)x * g->hz / 10);
+  return g->hz == ORIG_HZ ? x : (int32_t)((int64_t)x * g->hz / ORIG_HZ);
 }
 
 /* n frames, in steps. */
 static inline int32_t rate_frames(const struct sr *g, int32_t n)
 {
-  return n * g->hz / 10;
+  return n * g->hz / ORIG_HZ;
 }
 
 /* What x falls by in a step, where a frame takes x >> s (ASR) off it. */

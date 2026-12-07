@@ -17,6 +17,10 @@
 #define ARC_SCREEN 0x1FEC000u
 #define ARC_SCREEN_SIZE 0x14000u
 
+/* Race steps a second: the original's, and the most the port runs. */
+#define ORIG_HZ 10
+#define MAX_HZ 120
+
 /* car.c's car that plays a 10 Hz stream in an N Hz race (see car_step10). */
 struct ahead
 {

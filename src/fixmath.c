@@ -25,7 +25,7 @@ int32_t rate_decay(const struct sr *g, int32_t x, int s)
 {
   double keep;
 
-  if (g->hz == 10)
+  if (g->hz == ORIG_HZ)
     return asr(x, s);
   keep = pow(1.0 - ldexp(1.0, -s), 10.0 / g->hz);
   return x - (int32_t)(x * keep);
@@ -33,7 +33,7 @@ int32_t rate_decay(const struct sr *g, int32_t x, int s)
 
 int32_t rate_blend(const struct sr *g, int32_t w, int32_t one)
 {
-  if (g->hz == 10)
+  if (g->hz == ORIG_HZ)
     return w;
   return (int32_t)lround(one * pow((double)w / one, 10.0 / g->hz));
 }

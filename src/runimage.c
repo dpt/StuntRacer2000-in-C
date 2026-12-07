@@ -2440,7 +2440,7 @@ int sr_run(struct sr *g, const struct sr_host *h)
     return 1;
   p->g = g;
   p->h = h;
-  g->hz = h->hz <= 10 ? 10 : h->hz >= 120 ? 120 : (h->hz + 5) / 10 * 10;
+  g->hz = h->hz <= ORIG_HZ ? ORIG_HZ : h->hz >= MAX_HZ ? MAX_HZ : (h->hz + 5) / ORIG_HZ * ORIG_HZ;
   ok = run(p);
   free(p);
   return ok;

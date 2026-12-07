@@ -789,7 +789,7 @@ L5C3EC:
 /* The car record's number, 0 to 6 (the seventh is the camera), or 7 or more for none. */
 static uint32_t record(uint32_t car)
 {
-  return (car - 0x6E0BCu) / 0x124;
+  return (car - CAR_RECORDS) / CAR_SIZE;
 }
 
 static int32_t *grip_of(struct sr *g, uint32_t car)
@@ -861,7 +861,7 @@ static void move(struct sr *g, uint32_t car)
       r7 = cos_at(g, (uint32_t)r3);
       r4 *= r7;
       r5 *= r7;
-      if (g->hz != 10)  /* finer: a step's change is less than the original's rounding */
+      if (g->hz != ORIG_HZ)  /* finer: a step's change is less than the original's rounding */
       {
         sl = F(0x74);
         r4 = (int32_t)((int64_t)sl * cos_at(g, (uint32_t)r2) * r7 >> 21);
@@ -912,7 +912,7 @@ L5C140:
     r7 = iabs(r3 - r5);
     if (r7 > r6)
       r6 = r7;
-    if (g->hz != 10)
+    if (g->hz != ORIG_HZ)
       r6 = grip_change(g, car, r2, r3, r4, r5);
     r8 = asr(0x20000 - iabs(F(0x98)), 8);
     sl = F(0xA4);
@@ -947,7 +947,7 @@ L5C140:
     if (sl < 0)
       sl = 0;
     ip = rate_blend(g, r6, 0x20000); /* last frame's share, kept a step */
-    if (g->hz != 10)  /* weights in 1/256s lose ~1/256 a blend: too much every step */
+    if (g->hz != ORIG_HZ)  /* weights in 1/256s lose ~1/256 a blend: too much every step */
     {
       r4 = (int32_t)(((int64_t)(0x20000 - ip) * r2 + (int64_t)ip * r4) >> 17);
       r5 = (int32_t)(((int64_t)(0x20000 - ip) * r3 + (int64_t)ip * r5) >> 17);
@@ -1443,33 +1443,33 @@ void car_step10(struct sr *g,
   }
   a = &g->ahead[record(car)];
   for (i = 0; i < 6; i++)
-    if (F(0x58 + 4 * i) != a->shown[i])
+    if (F(CAR_YAW + 4 * i) != a->shown[i])
       break;
   if (i < 6 || !a->slow)
   {
     for (i = 0; i < 6; i++)
     {
-      a->at[i] = F(0x58 + 4 * i);
+      a->at[i] = F(CAR_YAW + 4 * i);
       a->move[i] = 0;
     }
   }
   if (g->tick)
   {
     for (i = 0; i < 6; i++)
-      S(0x58 + 4 * i, a->at[i]);
+      S(CAR_YAW + 4 * i, a->at[i]);
     hz = g->hz;
-    g->hz = 10;
+    g->hz = ORIG_HZ;
     car_update(g, car, ai, player);
     g->hz = hz;
     for (i = 0; i < 6; i++)
     {
-      d = F(0x58 + 4 * i) - a->at[i];
+      d = F(CAR_YAW + 4 * i) - a->at[i];
       if (i < 3 && d > 0x2D0000)
         d -= 0x5A0000;
       if (i < 3 && d < -0x2D0000)
         d += 0x5A0000;
       a->move[i] = d;
-      a->at[i] = F(0x58 + 4 * i);
+      a->at[i] = F(CAR_YAW + 4 * i);
       a->shown[i] = a->at[i];
     }
     /* ponytail: a move this far is a reset to the track, not driving; a
@@ -1483,10 +1483,10 @@ void car_step10(struct sr *g,
   {
     for (i = 0; i < 6; i++)
     {
-      v = a->at[i] + (int32_t)((int64_t)a->move[i] * k / (g->hz / 10));
+      v = a->at[i] + (int32_t)((int64_t)a->move[i] * k / (g->hz / ORIG_HZ));
       if (i < 3)
         v = wrap(v);
-      S(0x58 + 4 * i, v);
+      S(CAR_YAW + 4 * i, v);
       a->shown[i] = v;
     }
     listed(g, car);
@@ -1501,7 +1501,7 @@ static int slow(struct sr *g, uint32_t entry)
 {
   uint32_t i;
 
-  i = record(entry - 0x64);
+  i = record(entry - CAR_X);
   return i < 7 && g->ahead[i].slow;
 }
 
@@ -1778,7 +1778,7 @@ void car_collide(struct sr *g)
       else if (g->tick)   /* two 10 Hz cars bump as at 10 Hz, on their ticks */
       {
         hz = g->hz;
-        g->hz = 10;
+        g->hz = ORIG_HZ;
         bump_pair(g, a, b, r4, r5, r6);
         g->hz = hz;
       }

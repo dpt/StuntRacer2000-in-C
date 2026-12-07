@@ -57,7 +57,7 @@ void race_view(struct sr *g, uint32_t cam)
   int32_t slot;
 
   hz = g->hz;
-  g->hz = 10;
+  g->hz = ORIG_HZ;
   g->tick = 1;
   wr32(g, cam + 0x18, 2);
   wr32(g, A_5ACA4, 1);
@@ -97,7 +97,7 @@ void race_model(struct sr *g,
 /* Does the car in `slot` step at 10 Hz? */
 static int slow(struct sr *g, int32_t slot)
 {
-  if (g->hz == 10)
+  if (g->hz == ORIG_HZ)
     return 0;
   if (slot != rd32(g, R_P1) && slot != rd32(g, R_P2))
     return 1;
@@ -109,7 +109,7 @@ static void step(struct sr *g, int32_t slot, int32_t ai, int32_t player)
 {
   int32_t n;
 
-  n = g->hz / 10;
+  n = g->hz / ORIG_HZ;
   if (slow(g, slot))  /* R_FRAMES has counted this step */
     car_step10(g, car_at(g, slot), ai, player, (rd32(g, R_FRAMES) + n - 1) % n);
   else
@@ -321,7 +321,7 @@ static int32_t device(struct sr *g, int p, uint32_t slot)
 /* The players' streams' rate. */
 static int32_t rec_hz(struct sr *g)
 {
-  return rd8(g, REC_HZ) != 0 ? rd8(g, REC_HZ) : 10;
+  return rd8(g, REC_HZ) != 0 ? rd8(g, REC_HZ) : ORIG_HZ;
 }
 
 /* A stream's (bits, steps) pairs hold for their count of race steps.
@@ -389,7 +389,7 @@ void race_rescale(struct sr *g)
   from = rec_hz(g);
   to = g->hz;
   wr32(g, D_FRAMES, (int32_t)(((int64_t)rd32(g, D_FRAMES) * to + from / 2) / from));
-  if (from == 10 || from == to)
+  if (from == ORIG_HZ || from == to)
     return;
   for (i = 0; i < 2; i++)
   {
@@ -402,7 +402,7 @@ void race_rescale(struct sr *g)
     if (kept >= 0 && kept < rd32(g, D_FRAMES))
       wr32(g, D_FRAMES, (int32_t)kept);  /* end with the inputs it kept */
   }
-  wr8(g, REC_HZ, (uint8_t)(to == 10 ? 0 : to));
+  wr8(g, REC_HZ, (uint8_t)(to == ORIG_HZ ? 0 : to));
 }
 
 int32_t race_rec_length(struct sr *g)
@@ -831,9 +831,9 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
     wr32(g, A_6F040, frames);
     race_keys(g);
     /* paused, the 10 Hz original still runs its per-frame counters */
-    g->tick = g->hz == 10;
+    g->tick = g->hz == ORIG_HZ;
     if (rd32(g, A_6F058) == 1)
-      g->tick = rd32(g, R_FRAMES) % (g->hz / 10) == 0;
+      g->tick = rd32(g, R_FRAMES) % (g->hz / ORIG_HZ) == 0;
     race_inputs(g, rd32(g, A_6F058));
     if (rd32(g, A_6F058) == 1)
     {
@@ -1154,7 +1154,7 @@ static void stream_reset(struct sr *g)
   if (rd32(g, R_LIVE) == 2)
   {
     /* a live race: each human's recording starts empty, at the race's rate */
-    wr8(g, REC_HZ, (uint8_t)(g->hz == 10 ? 0 : g->hz));
+    wr8(g, REC_HZ, (uint8_t)(g->hz == ORIG_HZ ? 0 : g->hz));
     p = (uint32_t)rd32(g, A_75090 + (uint32_t)rd32(g, R_P1_STREAM) * 4);
     wr8(g, p, 0);
     wr8(g, p + 1, 0xFF);
