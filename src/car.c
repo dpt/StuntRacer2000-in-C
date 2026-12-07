@@ -666,7 +666,10 @@ L5BE18:
   fp = F(CAR_SURFACE);
   if ((fp == SURF_LOOP || fp == SURF_LOOP_TOP) && F(CAR_AIR) != 1)
   {
-    sb = shl(rate_step(g, iabs(sb)), 2);  /* about to pass vertical this step */
+    /* Near vertical: a frame's window at any rate, as the pitch comes from
+     * the ground's heights in jumps wider than a step's window would be.
+     */
+    sb = shl(iabs(sb), 2);
     if (iabs(r3 - CAR_TURN / 4) < sb || iabs(r3 - CAR_TURN * 3 / 4) <= sb)
       wr32(g, G_LOOP, 7);
   }
