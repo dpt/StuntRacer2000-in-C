@@ -325,43 +325,43 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
   r5 = F(CAR_CAM + 8);
   if (F(CAR_WRECK) == 0)
   {
-    if (g->key_state[lr != 2 ? 0x71 : 0x77])
+    if (g->key_state[lr != 2 ? IKEY_F1 : IKEY_F9])
       S(CAR_VIEW, 0);
-    if (g->key_state[lr != 2 ? 0x73 : 0x1C])
+    if (g->key_state[lr != 2 ? IKEY_F3 : IKEY_F11])
       S(CAR_VIEW, 2);
-    if (g->key_state[lr != 2 ? 0x72 : 0x1E])
+    if (g->key_state[lr != 2 ? IKEY_F2 : IKEY_F10])
       S(CAR_VIEW, 3);
     sb = F(CAR_VIEW);
     if (sb == 0)
       return;
     if (sb != 3)
     {
-      if (g->key_state[lr != 2 ? 0x14 : 0x1D])
+      if (g->key_state[lr != 2 ? IKEY_F4 : IKEY_F12])
       {
         sb = F(CAR_ZOOM) - 2;
         if (sb <= 0)
           sb = 0x21;
         S(CAR_ZOOM, sb);
       }
-      if (g->key_state[lr != 1 ? 0x79 : 0x56] && !g->key_state[0x6A])
+      if (g->key_state[lr != 1 ? IKEY_RIGHT : IKEY_L] && !g->key_state[0x6A])
       {
         r3 += 0x50;
         if (r3 > TURN)
           r3 -= TURN;
       }
-      if (g->key_state[lr != 1 ? 0x19 : 0x45])
+      if (g->key_state[lr != 1 ? IKEY_LEFT : IKEY_J])
       {
         r3 -= 0x50;
         if (r3 < 0)
           r3 += TURN;
       }
-      if (g->key_state[lr != 1 ? 0x29 : 0x46] && !g->key_state[0x6A])
+      if (g->key_state[lr != 1 ? IKEY_DOWN : IKEY_K] && !g->key_state[0x6A])
       {
         r4 -= 0x50;
         if (r4 < 0)
           r4 = 0;
       }
-      if (g->key_state[lr != 1 ? 0x39 : 0x25])
+      if (g->key_state[lr != 1 ? IKEY_UP : IKEY_I])
       {
         r4 += 0x50;
         if (r4 > CAM_PITCH_MAX)

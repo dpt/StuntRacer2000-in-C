@@ -195,34 +195,34 @@ static void race_keys(struct sr *g)
   {
     uint8_t key;
     uint8_t cam;
-  } cams[] = { { 0x30, 0 }, { 0x31, 1 }, { 0x11, 2 }, { 0x12, 3 }, { 0x13, 4 }, { 0x34, 5 }, { 0x24, 6 } };
+  } cams[] = { { IKEY_1, 0 }, { IKEY_2, 1 }, { IKEY_3, 2 }, { IKEY_4, 3 }, { IKEY_5, 4 }, { IKEY_6, 5 }, { IKEY_7, 6 } };
   int     k;
   size_t  i;
   int32_t shift;
 
   wr32(g, R_CAMERA, 0xFF);
-  if (inkey(g, 0x70))
+  if (inkey(g, IKEY_ESCAPE))
   {
     for (k = 1; k < 0x7F; k++)
-      if (k != 0x70 && inkey(g, k))
+      if (k != IKEY_ESCAPE && inkey(g, k))
         break;
     if (k == 0x7F)
       wr32(g, R_EXIT, 0xFE);
   }
   if (rd32(g, R_LIVE) != 0)
   {
-    toggle(g, 0x37);
+    toggle(g, IKEY_P);
     return;
   }
   for (i = 0; i < sizeof cams / sizeof cams[0]; i++)
     if (inkey(g, cams[i].key))
       wr32(g, R_CAMERA, cams[i].cam);
-  if (toggle(g, 0x62) != 1)
+  if (toggle(g, IKEY_SPACE) != 1)
     return;
-  shift = inkey(g, 0) ? 2 : 0;
-  if (inkey(g, 5))
+  shift = inkey(g, IKEY_SHIFT) ? 2 : 0;
+  if (inkey(g, IKEY_LEFT_ALT))
     wr32(g, R_CAMERA, 0xB + shift);
-  if (inkey(g, 8))
+  if (inkey(g, IKEY_RIGHT_ALT))
     wr32(g, R_CAMERA, 0xC + shift);
 }
 
