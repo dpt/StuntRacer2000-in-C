@@ -11,6 +11,14 @@ struct sr;
 #define CAR_RECORDS 0x6E0BCu
 #define CAR_SIZE 0x124u
 
+/* Sparks and crash debris at SPARKS (addr.h): position, velocity, then
+ * frames to live.
+ */
+#define SPARK_COUNT 0x7D
+#define SPARK_SIZE 0x1Cu
+#define SPARK_V 12u
+#define SPARK_LIFE 0x18u
+
 /* Car record offsets (bytes). Words unless noted. */
 enum
 {
@@ -41,6 +49,8 @@ enum
   CAR_LEAN = 0x94,  /* steering times speed, added to the roll when drawn */
   CAR_ACCEL = 0x98, /* acceleration over a frame, taken off the pitch when drawn */
   CAR_SURFACE = 0xA0, /* collision type under the centre probe */
+  CAR_BUMPED = 0xB0,  /* 2 after a car bump, then counts frames down to 0 */
+  CAR_BUMP_POS = 0xB4,  /* +B4..+BC: where a bump parts the car to */
   CAR_LAST_X = 0xC4,  /* +C4..+CC: the position at the start of the update */
   CAR_LAST_Y = 0xC8,
   CAR_LAST_Z = 0xCC,

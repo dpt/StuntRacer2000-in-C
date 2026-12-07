@@ -870,12 +870,12 @@ int race_loop(struct sr *g)
   return 0;
 }
 
-/* &5ACD4: zero the car code's work area at &60098 (&AF blocks of 5 words). */
+/* &5ACD4: clear the sparks (the original counts &AF blocks of 5 words). */
 static void car_wipe(struct sr *g)
 {
   uint32_t a;
 
-  for (a = A_60098; a < A_60098 + 0xAF * 20; a += 4)
+  for (a = SPARKS; a < SPARKS + SPARK_COUNT * SPARK_SIZE; a += 4)
     wr32(g, a, 0);
 }
 

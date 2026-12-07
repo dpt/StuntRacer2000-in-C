@@ -197,21 +197,20 @@ static void sparks(struct sr *g, uint32_t car, int32_t kind)
   r0 = F(CAR_DRAW_POS);
   r1 = F(CAR_DRAW_POS + 4);
   r2 = F(CAR_DRAW_POS + 8);
-  r3 = A_60098;
-  r4 = 0x7C;
+  r3 = SPARKS;
+  r4 = SPARK_COUNT - 1;
   r5 = 3;
   for (;;)
   {
-    if (rd32(g, r3 + 0x18) != 0)
+    if (rd32(g, r3 + SPARK_LIFE) != 0)
     {
-      r3 += 0x70;
+      r3 += 4 * SPARK_SIZE;
     }
     else      /* &5AF08 */
     {
       wr32(g, r3, r0);
       wr32(g, r3 + 4, r1);
       wr32(g, r3 + 8, r2);
-      r3 += 12;
       r6 = (uint32_t)rd32(g, A_5AE24);
       r7 = (uint32_t)rd32(g, A_5AE28);
       r8 = r6 + ror(r7, r6);
@@ -245,11 +244,11 @@ static void sparks(struct sr *g, uint32_t car, int32_t kind)
       sb -= asr(F(CAR_VY), 11);
       sl += asr(F(CAR_VX), 11);
       fp += asr(F(CAR_VZ), 11);
-      wr32(g, r3, sb);
-      wr32(g, r3 + 4, sl);
-      wr32(g, r3 + 8, fp);
-      wr32(g, r3 + 12, ip);
-      r3 += 16;
+      wr32(g, r3 + SPARK_V, sb);
+      wr32(g, r3 + SPARK_V + 4, sl);
+      wr32(g, r3 + SPARK_V + 8, fp);
+      wr32(g, r3 + SPARK_LIFE, ip);
+      r3 += SPARK_SIZE;
       if (--r5 < 0)
         return;
     }
@@ -634,9 +633,9 @@ L5BE18:
   S(CAR_STEER, r8);
   S(CAR_SPEED, sb);
   S(CAR_SPEED2, sl);
-  fp = F(0xB0) - 1;
+  fp = F(CAR_BUMPED) - 1;
   if (fp >= 0)
-    S(0xB0, fp);
+    S(CAR_BUMPED, fp);
   wr32(g, G_LOOP, -1);
   fp = F(CAR_SURFACE);
   if ((fp == -10 || fp == -8) && F(CAR_AIR) != 1)
@@ -775,7 +774,7 @@ static void move(struct sr *g, uint32_t car)
   {
     if (F(CAR_AIR) < 1 && F(CAR_MODEL) != 9)
     {
-      if (F(0xC0) != 0 && F(0xB0) != 0)
+      if (F(0xC0) != 0 && F(CAR_BUMPED) != 0)
         goto L5C140;
       sb = asr(F(CAR_SPEED), 9); /* velocity from heading and speed */
       r2 = (int32_t)idx(F(CAR_YAW));
@@ -1280,9 +1279,9 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
     wr32(g, NCARS, -1);
     wr32(g, A_5C9C4, rd32(g, A_5C9C8));
   }
-  p = (uint32_t)rd32(g, 0x5C9C4);
-  wr32(g, p, (int32_t)(car + 0x64));
-  wr32(g, 0x5C9C4, (int32_t)(p + 4));
+  p = (uint32_t)rd32(g, A_5C9C4);
+  wr32(g, p, (int32_t)(car + CAR_X));
+  wr32(g, A_5C9C4, (int32_t)(p + 4));
   wr32(g, NCARS, rd32(g, NCARS) + 1);
   wr32(g, G_CAR, (int32_t)car);
   wr32(g, G_AI, ai);
@@ -1326,18 +1325,18 @@ static void particles(struct sr *g)
   r2 = rd32(g, A_5AE20) - 1;
   if (r2 >= 0)
     wr32(g, A_5AE20, r2);
-  ip = A_60098;
-  for (fp = 0x7C; fp >= 0; fp--, ip += 0x1C)
+  ip = SPARKS;
+  for (fp = SPARK_COUNT - 1; fp >= 0; fp--, ip += SPARK_SIZE)
   {
-    sb = rd32(g, ip + 0x18);
+    sb = rd32(g, ip + SPARK_LIFE);
     if (sb <= 0)
       continue;
     r3 = rd32(g, ip);
     r4 = rd32(g, ip + 4);
     r5 = rd32(g, ip + 8);
-    r6 = rd32(g, ip + 12);
-    r7 = rd32(g, ip + 16);
-    r8 = rd32(g, ip + 20);
+    r6 = rd32(g, ip + SPARK_V);
+    r7 = rd32(g, ip + SPARK_V + 4);
+    r8 = rd32(g, ip + SPARK_V + 8);
     r2 = (fp & 1) ? 4 : 3;  /* model: spark sizes, 7 and 8 for crash debris */
     if ((fp & 3) == 0)
       r2 = 5;
@@ -1361,8 +1360,8 @@ static void particles(struct sr *g)
     wr32(g, ip, r3);
     wr32(g, ip + 4, r4);
     wr32(g, ip + 8, r5);
-    wr32(g, ip + 20, r8);
-    wr32(g, ip + 24, sb);
+    wr32(g, ip + SPARK_V + 8, r8);
+    wr32(g, ip + SPARK_LIFE, sb);
     u6 = (uint32_t)rd32(g, A_5AE24);
     u7 = (uint32_t)rd32(g, A_5AE28);
     u8 = u6 + ror(u7, u6);
@@ -1395,7 +1394,7 @@ static int32_t clamp_v(int32_t v)
 }
 
 /* &5D3C0: push two touching cars apart and swap their velocities. a and b
- * point at the cars' +&64 (x), as in the car list at &5D808. (ax, ay, az) is
+ * are car records; the car list at &5D808 points at their +&64 (x). (ax, ay, az) is
  * where a was before this frame's earlier pairs moved it: the ARM keeps it in
  * registers across the inner loop.
  */
@@ -1421,78 +1420,78 @@ static void bump_pair(struct sr *g,
   int      pass;
   int      far;
 
-  lr = (rd32(g, a - 0x30) == 9 || rd32(g, b - 0x30) == 9) ? 0x600000 : 0x200000;
+  lr = (rd32(g, a + CAR_MODEL) == 9 || rd32(g, b + CAR_MODEL) == 9) ? 0x600000 : 0x200000;
   r4 = shl(ax, 3);
   r5 = shl(ay, 3);
   r6 = shl(az, 3);
-  r7 = shl(rd32(g, b), 3);
-  r8 = shl(rd32(g, b + 4), 3);
-  sb = shl(rd32(g, b + 8), 3);
+  r7 = shl(rd32(g, b + CAR_X), 3);
+  r8 = shl(rd32(g, b + CAR_Y), 3);
+  sb = shl(rd32(g, b + CAR_Z), 3);
   /* Step both back along their velocities until they overlap (&5D400). */
   for (ip = 8;;)
   {
     if (iabs(r7 - r4) <= lr && iabs(r8 - r5) <= lr && iabs(sb - r6) <= lr)
       break;
-    r4 -= rd32(g, a + 0x1C);
-    r5 += rd32(g, a + 0x18);
-    r6 += rd32(g, a + 0x20);
-    r7 -= rd32(g, b + 0x1C);
-    r8 += rd32(g, b + 0x18);
-    sb += rd32(g, b + 0x20);
+    r4 -= rd32(g, a + CAR_VY);
+    r5 += rd32(g, a + CAR_VX);
+    r6 += rd32(g, a + CAR_VZ);
+    r7 -= rd32(g, b + CAR_VY);
+    r8 += rd32(g, b + CAR_VX);
+    sb += rd32(g, b + CAR_VZ);
     if (--ip < 0)
       return;
   }
   /* Then move the faster (or the computer) car until they separate. */
-  if (rd32(g, a + 0x5C) == 0)
-    far = rd32(g, b + 0x10) > rd32(g, a + 0x10);
-  else if (rd32(g, b + 0x5C) == 0)
-    far = rd32(g, a + 0x10) > rd32(g, b + 0x10);
+  if (rd32(g, a + 0xC0) == 0)
+    far = rd32(g, b + CAR_SPEED) > rd32(g, a + CAR_SPEED);
+  else if (rd32(g, b + 0xC0) == 0)
+    far = rd32(g, a + CAR_SPEED) > rd32(g, b + CAR_SPEED);
   else
     far = 1;
   for (ip = 0x20;;)
   {
     d = far ? 1 : -1;
-    r4 += d * asr(rd32(g, a + 0x1C), 2);
-    r5 -= d * asr(rd32(g, a + 0x18), 2);
-    r6 -= d * asr(rd32(g, a + 0x20), 2);
-    r7 += d * asr(rd32(g, b + 0x1C), 2);
-    r8 -= d * asr(rd32(g, b + 0x18), 2);
-    sb -= d * asr(rd32(g, b + 0x20), 2);
+    r4 += d * asr(rd32(g, a + CAR_VY), 2);
+    r5 -= d * asr(rd32(g, a + CAR_VX), 2);
+    r6 -= d * asr(rd32(g, a + CAR_VZ), 2);
+    r7 += d * asr(rd32(g, b + CAR_VY), 2);
+    r8 -= d * asr(rd32(g, b + CAR_VX), 2);
+    sb -= d * asr(rd32(g, b + CAR_VZ), 2);
     d = far ? shl(lr, 1) : lr;
     if (iabs(r7 - r4) > d || iabs(r8 - r5) > d || iabs(sb - r6) > d)
       break;
     if (--ip < 0)
       break;
   }
-  wr32(g, a + 0x50, asr(r4, 3));
-  wr32(g, a + 0x54, asr(r5, 3));
-  wr32(g, a + 0x58, asr(r6, 3));
-  wr32(g, b + 0x50, asr(r7, 3));
-  wr32(g, b + 0x54, asr(r8, 3));
-  wr32(g, b + 0x58, asr(sb, 3));
+  wr32(g, a + CAR_BUMP_POS, asr(r4, 3));
+  wr32(g, a + CAR_BUMP_POS + 4, asr(r5, 3));
+  wr32(g, a + CAR_BUMP_POS + 8, asr(r6, 3));
+  wr32(g, b + CAR_BUMP_POS, asr(r7, 3));
+  wr32(g, b + CAR_BUMP_POS + 4, asr(r8, 3));
+  wr32(g, b + CAR_BUMP_POS + 8, asr(sb, 3));
   wr32(g, A_5D7AC, 0);
 L5D564:
   for (pass = 0; pass < 2; pass++)
   {
     s = pass ? b : a; /* the car that moves */
     o = pass ? a : b; /* the other car */
-    if (rd32(g, s + 0x5C) == 0)
+    if (rd32(g, s + 0xC0) == 0)
       continue;
-    if (rd32(g, s + 0x4C) != 0 && iabs(rd32(g, s + 0x10)) > iabs(rd32(g, o + 0x10)))
+    if (rd32(g, s + CAR_BUMPED) != 0 && iabs(rd32(g, s + CAR_SPEED)) > iabs(rd32(g, o + CAR_SPEED)))
       continue;
-    r3 = rd32(g, s + 0x50);
-    r4 = rd32(g, s + 0x54);
-    r5 = rd32(g, s + 0x58);
-    wr32(g, s, r3);
-    wr32(g, s + 4, r4);
-    wr32(g, s + 8, r5);
-    wr32(g, s + 0x60, r3);
-    wr32(g, s + 0x64, r4);
-    wr32(g, s + 0x68, r5);
-    r3 = rd32(g, o + 0x7C);  /* the other car's velocity last frame */
-    r4 = rd32(g, o + 0x80);
-    r5 = iabs(rd32(g, s + 0x18) - r3);
-    r6 = iabs(rd32(g, s + 0x1C) - r4);
+    r3 = rd32(g, s + CAR_BUMP_POS);
+    r4 = rd32(g, s + CAR_BUMP_POS + 4);
+    r5 = rd32(g, s + CAR_BUMP_POS + 8);
+    wr32(g, s + CAR_X, r3);
+    wr32(g, s + CAR_Y, r4);
+    wr32(g, s + CAR_Z, r5);
+    wr32(g, s + CAR_LAST_X, r3);
+    wr32(g, s + CAR_LAST_Y, r4);
+    wr32(g, s + CAR_LAST_Z, r5);
+    r3 = rd32(g, o + CAR_LAST_VX);  /* the other car's velocity last frame */
+    r4 = rd32(g, o + CAR_LAST_VY);
+    r5 = iabs(rd32(g, s + CAR_VX) - r3);
+    r6 = iabs(rd32(g, s + CAR_VY) - r4);
     ip = r5 < r6 ? r6 : r5;
     if (ip < 0xC800)
     {
@@ -1501,16 +1500,16 @@ L5D564:
     }
     if (ip >= 0x96000 && rd32(g, A_5ACE0) != 1)
     {
-      wr32(g, a + 0x5C, 1);
-      wr32(g, b + 0x5C, 1);
+      wr32(g, a + 0xC0, 1);
+      wr32(g, b + 0xC0, 1);
       if (pass)
       {
         r6 = rd32(g, A_5D7AC);
         wr32(g, A_5D7AC, 1);
         if (r6 == 0)
           goto L5D564;
-        wr32(g, b + 0x98, rd32(g, b + 0x98) <= 1 ? 1 : 2);
-        wr32(g, a + 0x98, rd32(g, a + 0x98) <= 1 ? 1 : 2);
+        wr32(g, b + CAR_WRECK, rd32(g, b + CAR_WRECK) <= 1 ? 1 : 2);
+        wr32(g, a + CAR_WRECK, rd32(g, a + CAR_WRECK) <= 1 ? 1 : 2);
       }
     }
     if (rd32(g, A_5ACE0) == 1)
@@ -1518,13 +1517,13 @@ L5D564:
       r3 = shl(r3, 1);
       r4 = shl(r4, 1);
     }
-    wr32(g, s + 0x18, clamp_v(r3));
-    wr32(g, s + 0x1C, clamp_v(r4));
+    wr32(g, s + CAR_VX, clamp_v(r3));
+    wr32(g, s + CAR_VY, clamp_v(r4));
     if (ip >= 0x19000)
-      sparks(g, s - 0x64, 0);
+      sparks(g, s, 0);
   }
-  wr32(g, a + 0x4C, 2);
-  wr32(g, b + 0x4C, 2);
+  wr32(g, a + CAR_BUMPED, 2);
+  wr32(g, b + CAR_BUMPED, 2);
 }
 
 void car_collide(struct sr *g)
@@ -1543,17 +1542,17 @@ void car_collide(struct sr *g)
   n = rd32(g, NCARS);
   for (i = 0; i <= n; i++)
   {
-    a = (uint32_t)rd32(g, list + (uint32_t)i * 4);
-    r4 = rd32(g, a);
-    r5 = rd32(g, a + 4);
-    r6 = rd32(g, a + 8);
+    a = (uint32_t)rd32(g, list + (uint32_t)i * 4) - CAR_X;
+    r4 = rd32(g, a + CAR_X);
+    r5 = rd32(g, a + CAR_Y);
+    r6 = rd32(g, a + CAR_Z);
     for (j = 0; j <= n; j++)
     {
-      b = (uint32_t)rd32(g, list + (uint32_t)j * 4);
-      if (a == b || rd32(g, b + 0x4C) == 2)
+      b = (uint32_t)rd32(g, list + (uint32_t)j * 4) - CAR_X;
+      if (a == b || rd32(g, b + CAR_BUMPED) == 2)
         continue;
-      if (iabs(rd32(g, b) - r4) > 0x100000 || iabs(rd32(g, b + 4) - r5) > 0x100000 ||
-          iabs(rd32(g, b + 8) - r6) > 0x100000)
+      if (iabs(rd32(g, b + CAR_X) - r4) > 0x100000 || iabs(rd32(g, b + CAR_Y) - r5) > 0x100000 ||
+          iabs(rd32(g, b + CAR_Z) - r6) > 0x100000)
         continue;
       bump_pair(g, a, b, r4, r5, r6);
     }
@@ -1589,7 +1588,7 @@ void car_nearest(struct sr *g, uint32_t car, uint32_t *l, uint32_t *r)
   int32_t  sa;
   int32_t  sb;
 
-  me = car + 0x64;
+  me = car + CAR_X;
   x = rd32(g, me);
   y = rd32(g, me + 4);
   best = 0x800000;
@@ -1628,12 +1627,12 @@ void car_nearest(struct sr *g, uint32_t car, uint32_t *l, uint32_t *r)
   *r = 0;
   if (a == 0)
     return;
-  wr32(g, R_ANGLES, asr(rd32(g, car + 0x58), 12) * 4);
+  wr32(g, R_ANGLES, asr(rd32(g, car + CAR_YAW), 12) * 4);
   wr32(g, A_5D2B8, 0);
   wr32(g, A_5D2BC, 0);
   matrix(g);
   sa = side(g, a, x, y);
-  a -= 0x64;
+  a -= CAR_X;
   if (b == 0)
   {
     if (sa > 0)
@@ -1643,7 +1642,7 @@ void car_nearest(struct sr *g, uint32_t car, uint32_t *l, uint32_t *r)
     return;
   }
   sb = side(g, b, x, y);
-  b -= 0x64;
+  b -= CAR_X;
   if (sa > 0 && sb > 0)
   {
     *l = sa < sb ? a : b;

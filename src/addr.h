@@ -415,7 +415,7 @@
 #define A_7BE1C 0x7BE1Cu
 #define A_4A74C 0x4A74Cu
 #define A_5A5DC 0x5A5DCu
-#define A_60098 0x60098u
+#define SPARKS 0x60098u   /* SPARK_COUNT slots of SPARK_SIZE bytes (car.h) */
 #define A_6E05C 0x6E05Cu
 #define MESSAGES_PTR 0x6F068u
 #define A_6FC40 0x6FC40u
