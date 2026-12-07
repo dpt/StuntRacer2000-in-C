@@ -223,16 +223,10 @@
 #define G_SPARK_SEED 0x5AE24u  /* 2 words: the sparks' random generator */
 #define A_5AF04 0x5AF04u
 #define A_5AFF8 0x5AFF8u
-#define A_5B9D4 0x5B9D4u
+#define V_NEAR_ANGLE 0x5B9D4u  /* the angle to the nearest car heard */
 #define V_DOPPLER 0x5B9D8u  /* each player's distance to the car heard, for the Doppler shift */
-#define A_5B9E4 0x5B9E4u
-#define A_5B9EC 0x5B9ECu
-#define A_5B9F0 0x5B9F0u
-#define A_5B9F4 0x5B9F4u
-#define A_5B9F8 0x5B9F8u
-#define A_5B9FC 0x5B9FCu
-#define A_5BA00 0x5BA00u
-#define A_5BA04 0x5BA04u
+#define V_EAR 0x5B9ECu  /* the listener's position, then a copy (6 words) */
+#define V_ENGINE_VOL 0x5BA04u  /* the followed car's engine volume */
 #define G_LIST_END 0x5C9C4u  /* the end of the car list */
 #define G_LIST 0x5C9C8u  /* the car list: pointers to each car's CAR_X */
 #define A_5CE7C 0x5CE7Cu

@@ -224,7 +224,6 @@ static void engine_sound(struct sr *g)
   int32_t  r1;
   int32_t  r2;
   int32_t  r3;
-  uint32_t list;
   uint32_t fp;
   int32_t  n;
   uint32_t r7;
@@ -248,15 +247,14 @@ static void engine_sound(struct sr *g)
   r1 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS) << 10);
   r2 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS + 4) << 10);
   r3 = (int32_t)((uint32_t)rd32(g, car + CAR_VIEW_POS + 8) << 10);
-  wr32(g, A_5B9EC, r1);
-  wr32(g, A_5B9F0, r2);
-  wr32(g, A_5B9F4, r3);
-  wr32(g, A_5B9F8, r1);
-  wr32(g, A_5B9FC, r2);
-  wr32(g, A_5BA00, r3);
-  list = (uint32_t)rd32(g, A_5B9E4); /* &5C9C4 */
-  fp = (uint32_t)rd32(g, list + 4);
-  n = rd32(g, list + 8);
+  wr32(g, V_EAR, r1);
+  wr32(g, V_EAR + 4, r2);
+  wr32(g, V_EAR + 8, r3);
+  wr32(g, V_EAR + 12, r1);
+  wr32(g, V_EAR + 16, r2);
+  wr32(g, V_EAR + 20, r3);
+  fp = (uint32_t)rd32(g, G_LIST); /* by the literal &5B9E4: G_LIST_END */
+  n = rd32(g, NCARS);
   r7 = car;
   r8 = r7;
   sb = 0x10000000;
@@ -290,7 +288,7 @@ static void engine_sound(struct sr *g)
   d1 = asr(iabs(r1 - rd32(g, r7 + CAR_X)), 10);
   d2 = asr(iabs(r2 - rd32(g, r7 + CAR_Y)), 10);
   a = car_angle(g, d1, d2, 0x5B53C);
-  wr32(g, A_5B9D4, a);
+  wr32(g, V_NEAR_ANGLE, a);
   d = along(g, d1, d2, a & ~3);
   split = rd32(g, V_SPLIT);
   if (split <= 1)
@@ -325,7 +323,7 @@ static void engine_sound(struct sr *g)
   fpd = clamp_pitch(fpd);
   if (rd32(g, r7 + CAR_WRECK) == 0)
   {
-    wr32(g, A_5BA04, loud(base, sb, 14));
+    wr32(g, V_ENGINE_VOL, loud(base, sb, 14));
     snd_control(g, base + (split == 2 ? 3 : 1), loud(base, sb, 14),
                 asr(rd32(g, r7 + CAR_REVS), 4) + 0x1C00 + asr(rd32(g, r7 + CAR_SPEED), 5) + asr(fpd, 1), 0);
   }
