@@ -393,8 +393,8 @@ int game_save_video(struct sr *g, const char *path)
   for (a = VIDEO_AT; a < VIDEO_AT + VIDEO_SIZE; a++)
   {
     c = rd8(g, a);
-    if (a >= 0x7BDF0 && a < 0x7BDF4)
-      c = (int)((uint32_t)len >> (a - 0x7BDF0) * 8 & 0xFF);
+    if (a >= D_FRAMES && a < D_FRAMES + 4)
+      c = (int)((uint32_t)len >> (a - D_FRAMES) * 8 & 0xFF);
     bad |= fputc(c, f) == EOF;
   }
   return fclose(f) != 0 || bad ? -1 : 0;

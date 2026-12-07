@@ -388,26 +388,26 @@ void race_rescale(struct sr *g)
 
   from = rec_hz(g);
   to = g->hz;
-  wr32(g, 0x7BDF0, (int32_t)(((int64_t)rd32(g, 0x7BDF0) * to + from / 2) / from));
+  wr32(g, D_FRAMES, (int32_t)(((int64_t)rd32(g, D_FRAMES) * to + from / 2) / from));
   if (from == 10 || from == to)
     return;
   for (i = 0; i < 2; i++)
   {
-    s = rd32(g, 0x7BDE0 + i * 4);  /* the players' slots */
+    s = rd32(g, D_SLOT1 + i * 4);  /* the players' slots */
     if (s < 0 || s >= 6)
       continue;
-    if (i == 1 && (rd32(g, 0x7BDE8) != 2 || s == rd32(g, 0x7BDE0)))
+    if (i == 1 && (rd32(g, D_PLAYERS) != 2 || s == rd32(g, D_SLOT1)))
       continue;  /* no player 2, or player 1's stream, rescaled already */
-    kept = restream(g, 0x75CCCu + (uint32_t)s * 0x1000, from, to);
-    if (kept >= 0 && kept < rd32(g, 0x7BDF0))
-      wr32(g, 0x7BDF0, (int32_t)kept);  /* end with the inputs it kept */
+    kept = restream(g, A_75CCC + (uint32_t)s * 0x1000, from, to);
+    if (kept >= 0 && kept < rd32(g, D_FRAMES))
+      wr32(g, D_FRAMES, (int32_t)kept);  /* end with the inputs it kept */
   }
   wr8(g, REC_HZ, (uint8_t)(to == 10 ? 0 : to));
 }
 
 int32_t race_rec_length(struct sr *g)
 {
-  return (int32_t)(((int64_t)rd32(g, 0x7BDF0) * rec_hz(g) + g->hz / 2) / g->hz);
+  return (int32_t)(((int64_t)rd32(g, D_FRAMES) * rec_hz(g) + g->hz / 2) / g->hz);
 }
 
 /* &753F0: this frame's control bits for every car into &75074. The computer
@@ -834,8 +834,8 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
     g->tick = g->hz == 10;
     if (rd32(g, A_6F058) == 1)
       g->tick = rd32(g, R_FRAMES) % (g->hz / 10) == 0;
-    race_inputs(g, rd32(g, 0x6F058));
-    if (rd32(g, 0x6F058) == 1)
+    race_inputs(g, rd32(g, A_6F058));
+    if (rd32(g, A_6F058) == 1)
     {
       if (g->tick)
         world_animate(g);
