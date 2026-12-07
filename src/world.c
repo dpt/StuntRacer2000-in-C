@@ -356,17 +356,17 @@ static struct hit handler(struct sr *g,
       return r;
     return h_square(x, y, 0x400, SURF_HAMMER);
   case 0x28550:
-    return h_slope(g, x, y, 0x200, SURF_ROAD, model + 0x80, model + 0x68, 10);
+    return h_slope(g, x, y, 0x200, SURF_ROAD, model + MODEL_VZ(6), model + MODEL_VZ(4), 10);
   case 0x28594:
-    return h_slope(g, x, y, 0x800, SURF_ROAD, model + 0x80, model + 0x68, 12);
+    return h_slope(g, x, y, 0x800, SURF_ROAD, model + MODEL_VZ(6), model + MODEL_VZ(4), 12);
   case 0x28660:
-    return h_slope(g, x, y, 0x1000, SURF_ROAD, model + 0x80, model + 0x68, 13);
+    return h_slope(g, x, y, 0x1000, SURF_ROAD, model + MODEL_VZ(6), model + MODEL_VZ(4), 13);
   case 0x286A4:
-    return h_slope(g, x, y, 0x1000, -50, model + 0x80, model + 0x68, 13);
+    return h_slope(g, x, y, 0x1000, -50, model + MODEL_VZ(6), model + MODEL_VZ(4), 13);
   case 0x285D8:
-    return h_slope_down(g, x, y, model + 0x38, model + 0x5C);
+    return h_slope_down(g, x, y, model + MODEL_VZ(0), model + MODEL_VZ(3));
   case 0x2861C:
-    return h_slope_down(g, x, y, model + 0x5C, model + 0x38);
+    return h_slope_down(g, x, y, model + MODEL_VZ(3), model + MODEL_VZ(0));
   case 0x286EC:   /* the underside, hit from below */
     if (rd32(g, PROBE_Z) > -0x400 || x > ROAD || x < -ROAD)
       return r;
@@ -717,7 +717,7 @@ static int probe_cell(struct sr *g,
   for (; count >= 0; count--, rec += 20)
   {
     model = (uint32_t)rd32(g, MODELS + (uint32_t)rd32(g, rec + 12) * 4);
-    r = handler(g, (uint32_t)rd32(g, model + 0x14), x - rd32(g, rec), y - rd32(g, rec + 4), model);
+    r = handler(g, (uint32_t)rd32(g, model + MODEL_HIT), x - rd32(g, rec), y - rd32(g, rec + 4), model);
     wr32(g, PROBE_N, rd32(g, PROBE_N) + 1);
     if (r.type != SURF_NONE)
     {
@@ -1108,13 +1108,13 @@ void world_map(struct sr *g,
   do
   {
     m = (uint32_t)rd32(g, MODELS + (uint32_t)rd32(g, obj + 12) * 4);
-    faces = rd32(g, m + 4);
-    verts = rd32(g, m + 8);
-    if (rd32(g, m) > 0x1000)
+    faces = rd32(g, m + MODEL_NFACES);
+    verts = rd32(g, m + MODEL_NVERT);
+    if (rd32(g, m + MODEL_RADIUS) > 0x1000)
     {
-      ox = rd32(g, obj) + rd32(g, m + 0x28) - x0;
-      oy = rd32(g, obj + 4) + rd32(g, m + 0x2C) - y0;
-      v = m + 0x30;
+      ox = rd32(g, obj) + rd32(g, m + MODEL_DX) - x0;
+      oy = rd32(g, obj + 4) + rd32(g, m + MODEL_DY) - y0;
+      v = m + MODEL_VERTS;
       if (marker != 0)
       {
         wr32(g, A_25B68, ~(ox >> zoom));

@@ -16,21 +16,6 @@
 #include "mem.h"
 #include "poly.h"
 
-/* Model header offsets (bytes). */
-enum
-{
-  MODEL_RADIUS = 0x00,  /* half the side of the box the model must be in to be drawn */
-  MODEL_NFACES = 0x04,  /* face count - 1 */
-  MODEL_NVERT = 0x08, /* vertex count - 1 */
-  MODEL_CULL = 0x0C,  /* cull mode: 0 or 3 draw both sides */
-  MODEL_FAR = 0x10, /* far threshold (negative) */
-  MODEL_NEAR = 0x18,  /* near plane */
-  MODEL_FACES = 0x20,
-  MODEL_DX = 0x28,  /* +28, +2C: x and y offset */
-  MODEL_DY = 0x2C,
-  MODEL_VERTS = 0x30  /* vertices: x, y, z words */
-};
-
 static int32_t mul12(int32_t a, int32_t b)
 {
   return asr((int32_t)((uint32_t)a * (uint32_t)b), 12);
