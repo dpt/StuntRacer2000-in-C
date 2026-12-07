@@ -1042,7 +1042,7 @@ static void detail(struct sr *g, int na, int oa)
   static const int32_t level[4] = { 31, 30, 2, 1 };
 
   wr32(g, S_VIEW_SRC, level[na]);
-  wr32(g, A_6E9F4, (1 - oa) * 10);
+  wr32(g, R_MODEL_BASE, (1 - oa) * 10);
 }
 
 /* A file's date as OS_ConvertStandardDateAndTime gives it. */
@@ -1463,7 +1463,7 @@ static void browse_info(struct runimage *p, int open)
   {
     for (i = 0; i < 4; i++)   /* PROChb */
       b->saved[i] = rd32(g, cam + field[i]);
-    x = rd8(g, A_5A85B) == 0 ? -256000 * 15 : rd8(g, A_5A85B) == 2 ? 256000 * 15 : 0;
+    x = rd8(g, TRAILER + 15) == 0 ? -256000 * 15 : rd8(g, TRAILER + 15) == 2 ? 256000 * 15 : 0;
     wr32(g, cam + CAR_CAM, 0);
     wr32(g, cam + CAR_X, x);
     wr32(g, cam + CAR_Y, 0);

@@ -938,12 +938,12 @@ static void anim_wave(struct sr *g)
   int32_t  ip;
   int32_t  h;
 
-  a = rd32(g, A_2B4A0) + rd32(g, A_2B4A4);
+  a = rd32(g, M_ANIM_PHASE) + rd32(g, M_ANIM_SPEED);
   if (a < 0)
     a += TURN;
   if (a > TURN)
     a -= TURN;
-  wr32(g, A_2B4A0, a);
+  wr32(g, M_ANIM_PHASE, a);
   sl = (uint32_t)rd32(g, A_2B4A8);
   fp = (uint32_t)rd32(g, A_2B4AC);
   sb = rd32(g, A_2B49C);
@@ -960,13 +960,13 @@ static void anim_wave(struct sr *g)
     wr32(g, sl + 0x74, h);
     sl += 0xC0;
   }
-  h = wave(rd32(g, fp + (uint32_t)rd32(g, A_2B4A0)));
+  h = wave(rd32(g, fp + (uint32_t)rd32(g, M_ANIM_PHASE)));
   wr32(g, sl + 0x68, h);
   wr32(g, sl + 0x74, h);
   sl += 0xC0;
   wr32(g, sl + 0x80, h);
   wr32(g, sl + 0x8C, h);
-  a = asr(rd32(g, A_2B4A0), 9);
+  a = asr(rd32(g, M_ANIM_PHASE), 9);
   anim_frame(g, a > 10 ? 10 : a, 3);
 }
 

@@ -264,7 +264,7 @@ static int32_t device(struct sr *g, int p, uint32_t slot)
   int32_t  now;
 
   bits = g->race_input[p];
-  if (rd32(g, R_LAPS + (uint32_t)p * 4) >= rd32(g, A_70260))
+  if (rd32(g, R_LAPS + (uint32_t)p * 4) >= rd32(g, R_TRACK_LAPS))
     bits |= 0x40;
   if (rd32(g, R_LIVE) == 1 || rd32(g, A_753EC) != 1)
     return bits;
@@ -458,7 +458,7 @@ static void line(struct sr *g, int32_t p)
   snd_control(g, rd32(g, R_CHANNEL) + 4, -15, rd32(g, A_70B3C + (uint32_t)p * 4), -1);
   laps = rd32(g, R_LAPS + (uint32_t)p * 4) + 1;
   wr32(g, R_LAPS + (uint32_t)p * 4, laps);
-  total = rd32(g, A_70260);
+  total = rd32(g, R_TRACK_LAPS);
   if (laps < total)
   {
     wr32(g, A_70F6C, 1);
@@ -535,7 +535,7 @@ static void gates(struct sr *g,
   c = (int32_t)((uint32_t)w * v + u);
   for (i = 4; i >= 0; i--)
   {
-    cell = rd32(g, A_5A88C + (uint32_t)i * 4);
+    cell = rd32(g, TRAILER + 64 + (uint32_t)i * 4);
     for (dy = -1; dy <= 1; dy++)
       for (dx = -1; dx <= 1; dx++)
         if (cell == c + dy * w + dx)
@@ -609,7 +609,7 @@ static void race_step(struct sr *g, int32_t r0, int32_t r1)
   race_frame(g);
   /* &6F8D0: wait for the flip by the vsync event (the platform's job) */
   if (rd32(g, A_6F730) != 0 && rd32(g, A_6F73C) == 2)
-    wr32(g, A_6ED10, 0xFF);
+    wr32(g, R_FLIPPED, 0xFF);
 }
 
 /* A player's car is out (&6F1E0): it loses a life ([&701B0 + 4p], kept
@@ -720,7 +720,7 @@ void race_run(struct sr *g, int32_t frames, int32_t r1, int32_t play)
         if (b != 0 && rd32(g, R_WRECK_TIMER + 4) == TIMER_OFF)
           wr32(g, R_WRECK_TIMER + 4, 0x32);
       }
-      if (rd8(g, A_5A851) == 1)
+      if (rd8(g, TRAILER + 5) == 1)
       {
         reset_tile(g, 0);
         if (rd32(g, R_PLAYERS) == 2)
@@ -808,7 +808,7 @@ int race_loop(struct sr *g)
    * the camera. The port returns each frame anyway: runimage's
    * attract_step moves the camera and a key ends the attract mode.
    */
-  if (rd32(g, A_6FCC8) != 0 && rd32(g, R_START_SIGN) >= 0)
+  if (rd32(g, R_HAS_START) != 0 && rd32(g, R_START_SIGN) >= 0)
   {
     countdown(g);
     return 1;
@@ -931,10 +931,10 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
         v = 0;
       wr32(g, car + off, v);
     }
-    grid = rd8(g, A_5A85B);
+    grid = rd8(g, TRAILER + 15);
     wr32(g, car + CAR_YAW, rd32(g, A_6ECE0 + grid * 4));
     wr32(g, car + CAR_LAST_YAW, rd32(g, A_6ECE0 + grid * 4));
-    if (rd8(g, A_5A860) == 1 && s != rd32(g, R_P1) && s != rd32(g, R_P2) && s != 6)
+    if (rd8(g, TRAILER + 20) == 1 && s != rd32(g, R_P1) && s != rd32(g, R_P2) && s != 6)
     {
       spare = (uint32_t)rd32(g, A_6E9E8);  /* &6EC64 */
       x = (int32_t)((uint32_t)rd32(g, spare) << 10);
@@ -969,7 +969,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     }
     if (human && rd32(g, D_P2_LEADS) == 1)
       place = 2 - place;
-    wr32(g, car + CAR_MODEL, place + rd32(g, A_6E9F4));
+    wr32(g, car + CAR_MODEL, place + rd32(g, R_MODEL_BASE));
     wr32(g, car + CAR_X, x);
     wr32(g, car + CAR_Y, z);
     wr32(g, car + CAR_SLOT, s);
@@ -1068,13 +1068,13 @@ static void race_setup(struct sr *g, int32_t full)
   }
   snd_stereo(g, rd32(g, R_CHANNEL) + 1, -0x5A);
   snd_stereo(g, rd32(g, R_CHANNEL) + 3, 0x5A);
-  wr32(g, A_2B4A4, rd32(g, A_710EC)); /* the track's animation speed */
-  wr32(g, A_2B4A0, 0);   /* &712FC: animation phases */
+  wr32(g, M_ANIM_SPEED, rd32(g, R_ANIM_SPEED)); /* the track's animation speed */
+  wr32(g, M_ANIM_PHASE, 0);   /* &712FC: animation phases */
   wr32(g, A_2B634, 0);
   wr32(g, A_2B574, 0);
   wr32(g, A_2B578, -0x80);
   time_clear(g, 0);
-  wr32(g, A_6ED10, 0);
+  wr32(g, R_FLIPPED, 0);
   wr32(g, V_BASE, rd32(g, (uint32_t)rd32(g, A_703EC)));
   wr32(g, R_START_SIGN, 3);
   wr32(g, A_6FC54, rd32(g, A_7BDD4));
@@ -1110,7 +1110,7 @@ int race_start(struct sr *g)
   wr32(g, R_REPLAY, m == 3 || m == 4 || m == 5 || m == 10 || m == 11);
   wr32(g, R_KILLER, m == 7 || (rd32(g, R_REPLAY) == 1 && rd32(g, D_KIND) == 7));
   wr32(g, A_5ACE0, rd32(g, R_KILLER) == 1);
-  wr32(g, A_6FCC8, m == 1 || m == 2 || m == 6 || m == 7 || m == 8 || m == 9);
+  wr32(g, R_HAS_START, m == 1 || m == 2 || m == 6 || m == 7 || m == 8 || m == 9);
   wr32(g, A_708DC, m == 0 || m == 2);
   wr32(g, A_5ACA4, 1);
   if (rd32(g, A_6FC5C) != 0)
@@ -1133,7 +1133,7 @@ int race_resume(struct sr *g)
   /* The start sign's countdown ([&6FCC8], &6FF14-&6FFB0) runs in race_loop,
    * a frame a call.
    */
-  if (rd32(g, A_6FCC8) != 0)
+  if (rd32(g, R_HAS_START) != 0)
     wr32(g, R_START_FRAMES, -1);
   car_reset(g, 0, ALL_CARS);
   return 1;

@@ -235,12 +235,12 @@ int load_race(struct sr  *g,
 
   /* FNi: the track's settings from its trailer */
   wr32(g, S_COUNT_START, rd32(g, TRAILER));   /* objects before the cars' */
-  wr32(g, A_710EC, rd32(g, TRAILER + 8)); /* animation speed */
+  wr32(g, R_ANIM_SPEED, rd32(g, TRAILER + 8)); /* animation speed */
   wr32(g, A_6FCA0, rd8(g, TRAILER + 12));
-  wr32(g, A_70260, rd8(g, TRAILER + 13));
+  wr32(g, R_TRACK_LAPS, rd8(g, TRAILER + 13));
   wr32(g, A_5ACC4, rd8(g, TRAILER + 4));  /* PROCq: !Ca% = ?Ma% */
   for (j = 0; j < 20; j += 4)   /* the checkpoint order */
-    wr32(g, A_6FB34 + j, rd32(g, TRAILER + 64 + j));
+    wr32(g, R_CHECKPOINTS + j, rd32(g, TRAILER + 64 + j));
   load_cars(g);
   for (i = 0; i < sizeof setting / sizeof setting[0]; i++)
     wr32(g, setting[i][0], (int32_t)setting[i][1]);

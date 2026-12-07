@@ -192,8 +192,8 @@
 #define A_29CF8 0x29CF8u
 #define A_29D28 0x29D28u
 #define A_2B49C 0x2B49Cu
-#define A_2B4A0 0x2B4A0u
-#define A_2B4A4 0x2B4A4u
+#define M_ANIM_PHASE 0x2B4A0u  /* the animated parts' phase, 0 to a turn */
+#define M_ANIM_SPEED 0x2B4A4u  /* the animated parts' phase step a frame */
 #define A_2B4A8 0x2B4A8u
 #define A_2B4AC 0x2B4ACu
 #define A_2B574 0x2B574u
@@ -211,10 +211,6 @@
 #define A_59440 0x59440u
 #define A_59444 0x59444u
 #define A_5A5D8 0x5A5D8u
-#define A_5A851 0x5A851u
-#define A_5A85B 0x5A85Bu
-#define A_5A860 0x5A860u
-#define A_5A88C 0x5A88Cu
 #define A_5ACA4 0x5ACA4u
 #define A_5ACA8 0x5ACA8u
 #define A_5ACC4 0x5ACC4u
@@ -257,10 +253,10 @@
 #define A_6E9B4 0x6E9B4u
 #define A_6E9E8 0x6E9E8u
 #define A_6E9F0 0x6E9F0u
-#define A_6E9F4 0x6E9F4u
+#define R_MODEL_BASE 0x6E9F4u  /* added to each car's model: (1 - car detail) * 10 */
 #define A_6ECE0 0x6ECE0u
 #define A_6ED0C 0x6ED0Cu
-#define A_6ED10 0x6ED10u
+#define R_FLIPPED 0x6ED10u  /* &FF while a bank flip waits for vsync, then 1 */
 #define A_6ED14 0x6ED14u
 #define A_6ED24 0x6ED24u
 #define A_6EE14 0x6EE14u
@@ -278,7 +274,7 @@
 #define A_6F738 0x6F738u
 #define A_6F73C 0x6F73Cu
 #define R_REPLAY 0x6FB18u  /* 1 while a replay plays */
-#define A_6FB34 0x6FB34u
+#define R_CHECKPOINTS 0x6FB34u  /* 5 words: the checkpoints' fine grid cells (trailer +64) */
 #define A_6FB4C 0x6FB4Cu
 #define R_TWO_DASH 0x6FB50u  /* 1 for two players' half-height dashboards */
 /* The cars' stats, 6 words each, from the recording's D_ tables: grip
@@ -302,17 +298,17 @@
 #define A_6FC58 0x6FC58u
 #define A_6FC5C 0x6FC5Cu
 #define A_6FC60 0x6FC60u
-#define A_6FC61 0x6FC61u
+#define R_CAM_GLYPH 0x6FC61u  /* byte: the replay camera's big-font glyph */
 #define A_6FC6C 0x6FC6Cu
 #define A_6FC80 0x6FC80u
 #define A_6FCA0 0x6FCA0u
 #define R_KILLER 0x6FCA4u  /* 1 in Killer's timed mode */
 #define A_6FCC4 0x6FCC4u
-#define A_6FCC8 0x6FCC8u
+#define R_HAS_START 0x6FCC8u  /* 1 when the race opens under the start sign */
 #define R_END_TIMER 0x701ACu  /* the end-of-race countdown */
 #define R_LIVES 0x701B0u  /* Killer: each player's lives */
 #define R_WRECK_TIMER 0x701B8u  /* Killer: each player's countdown from a crash to losing a life */
-#define A_70260 0x70260u
+#define R_TRACK_LAPS 0x70260u  /* the track's laps (trailer +13) */
 #define A_703E8 0x703E8u
 #define A_703EC 0x703ECu
 #define A_703F4 0x703F4u
@@ -359,7 +355,7 @@
 #define A_71090 0x71090u
 #define A_71098 0x71098u
 #define A_710E4 0x710E4u
-#define A_710EC 0x710ECu
+#define R_ANIM_SPEED 0x710ECu  /* the track's animation speed (trailer +8) */
 #define A_715D4 0x715D4u
 #define FONT_SMALL 0x71A54u  /* the small font: 8x8, 32 bytes a glyph */
 #define FONT_BIG 0x73AB4u  /* the big font's glyph table: 16x16, AND and OR masks */

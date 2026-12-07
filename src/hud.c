@@ -172,7 +172,7 @@ static void second(struct sr *g, uint32_t base)
   flash(g, A_70400, scr + 0x50, A_70B4C, 2);
   if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
-    wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, A_6FC34) + 0x10);
+    wr32(g, NUMBER, rd32(g, R_TRACK_LAPS) - rd32(g, A_6FC34) + 0x10);
     small(g, scr + 119 * ARC_ROW + 120, NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
@@ -225,7 +225,7 @@ static void replay(struct sr *g, uint32_t scr, uint32_t base)
   {
     if (rd32(g, R_FROZEN) != 0)
     {
-      wr8(g, A_6FC61, 0xC);
+      wr8(g, R_CAM_GLYPH, 0xC);
       caption = 1;
     }
   }
@@ -235,30 +235,30 @@ static void replay(struct sr *g, uint32_t scr, uint32_t base)
         : k == rd32(g, R_P1) || k == rd32(g, R_P2) || rd32(g, R_ACTIVE + (uint32_t)k * 4) != 0)
     {
       wr32(g, R_VIEW, k);
-      wr8(g, A_6FC61, (uint8_t)(k < 6 ? k + 1 : 2));
+      wr8(g, R_CAM_GLYPH, (uint8_t)(k < 6 ? k + 1 : 2));
       caption = 1;
     }
   }
   else if (k == 0xB || k == 0xD)
   {
-    wr8(g, A_6FC61, 0xE);
+    wr8(g, R_CAM_GLYPH, 0xE);
     race_rewind(g);
     caption = 1;
   }
   else if (k == 0xC)
   {
-    wr8(g, A_6FC61, 0xF);
+    wr8(g, R_CAM_GLYPH, 0xF);
     race_run(g, 3, 1, 1);
     caption = 1;
   }
   else if (k == 0xE)
   {
-    wr8(g, A_6FC61, 0x10);
+    wr8(g, R_CAM_GLYPH, 0x10);
     race_run(g, 0x14, 1, 1);
     caption = 1;
   }
   if (caption)
-    text(g, scr + 0x40, A_6FC61, 1);
+    text(g, scr + 0x40, R_CAM_GLYPH, 1);
   if (rd32(g, R_STATE) < 10)
     text(g, base + 0x38, A_6FC60, 1);
   /* &6F070: the end of the recording. The original draws it once, into
@@ -323,7 +323,7 @@ static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base)
   flash(g, A_703FC, scr + 0x50, A_70B48, 2);
   if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
-    wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, R_LAPS) + 0x10);
+    wr32(g, NUMBER, rd32(g, R_TRACK_LAPS) - rd32(g, R_LAPS) + 0x10);
     small(g, scr + (rd32(g, R_TWO_DASH) == 0 ? (225 * ARC_ROW + 128) : (119 * ARC_ROW + 120)), NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
