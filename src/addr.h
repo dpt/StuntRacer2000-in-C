@@ -278,10 +278,10 @@
 #define A_6F730 0x6F730u
 #define A_6F738 0x6F738u
 #define A_6F73C 0x6F73Cu
-#define A_6FB18 0x6FB18u
+#define R_REPLAY 0x6FB18u  /* 1 while a replay plays */
 #define A_6FB34 0x6FB34u
 #define A_6FB4C 0x6FB4Cu
-#define A_6FB50 0x6FB50u
+#define R_TWO_DASH 0x6FB50u  /* 1 for two players' half-height dashboards */
 /* The cars' stats, 6 words each, from the recording's D_ tables: grip
  * (16384 = 100%), engine (65536 = 100%), turbo (64 = one boost) and nitro
  * used (5120 = all).
@@ -296,7 +296,7 @@
 #define A_6FC20 0x6FC20u
 #define A_6FC24 0x6FC24u
 #define A_6FC34 0x6FC34u
-#define A_6FC38 0x6FC38u
+#define R_RACE_TIME 0x6FC38u  /* each player's race time */
 #define A_6FC3C 0x6FC3Cu
 #define A_6FC48 0x6FC48u
 #define A_6FC54 0x6FC54u
@@ -307,14 +307,12 @@
 #define A_6FC6C 0x6FC6Cu
 #define A_6FC80 0x6FC80u
 #define A_6FCA0 0x6FCA0u
-#define A_6FCA4 0x6FCA4u
+#define R_KILLER 0x6FCA4u  /* 1 in Killer's timed mode */
 #define A_6FCC4 0x6FCC4u
 #define A_6FCC8 0x6FCC8u
-#define A_701AC 0x701ACu
-#define A_701B0 0x701B0u
-#define A_701B4 0x701B4u
-#define A_701B8 0x701B8u
-#define A_701BC 0x701BCu
+#define R_END_TIMER 0x701ACu  /* the end-of-race countdown */
+#define R_LIVES 0x701B0u  /* Killer: each player's lives */
+#define R_WRECK_TIMER 0x701B8u  /* Killer: each player's countdown from a crash to losing a life */
 #define A_70260 0x70260u
 #define A_703E8 0x703E8u
 #define A_703EC 0x703ECu
@@ -324,8 +322,8 @@
 #define A_70400 0x70400u
 #define A_70404 0x70404u
 #define A_70408 0x70408u
-#define A_70410 0x70410u
-#define A_70414 0x70414u
+#define R_START_SIGN 0x70410u  /* the start sign: 3, 2, 1, 0 */
+#define R_START_FRAMES 0x70414u  /* frames left on the start sign's number */
 #define A_7041C 0x7041Cu
 #define A_70420 0x70420u
 #define A_70424 0x70424u
@@ -335,8 +333,7 @@
 #define A_70464 0x70464u
 #define A_7046C 0x7046Cu
 #define A_708DC 0x708DCu
-#define A_708E0 0x708E0u
-#define A_708E4 0x708E4u
+#define R_LAST_RESET 0x708E0u  /* Killer: each player's last reset tile */
 #define A_70B34 0x70B34u
 #define A_70B3C 0x70B3Cu
 #define A_70B44 0x70B44u
@@ -356,7 +353,7 @@
 #define A_70C1C 0x70C1Cu
 #define A_70C30 0x70C30u
 #define A_70C54 0x70C54u
-#define A_70D8C 0x70D8Cu
+#define R_CHANNEL 0x70D8Cu  /* the race sounds' channel base */
 #define A_70F6C 0x70F6Cu
 #define A_71088 0x71088u
 #define A_7108C 0x7108Cu
@@ -368,18 +365,18 @@
 #define A_71A54 0x71A54u
 #define A_73AB4 0x73AB4u
 #define A_73AB8 0x73AB8u
-#define A_7503C 0x7503Cu
+#define R_INPUTS 0x7503Cu  /* players reading the keys */
 #define A_75044 0x75044u
 #define A_75048 0x75048u
-#define A_7504C 0x7504Cu
-#define A_75050 0x75050u
-#define A_7505C 0x7505Cu
+#define R_EXIT 0x7504Cu  /* &FF while racing; 0 ended, &FE quit, 10 a session's replay done */
+#define R_CAMERA 0x75050u  /* the camera chosen in a replay, &FF for none */
+#define R_STREAM_FULL 0x7505Cu  /* the slot whose buffer filled, &FF for none */
 #define A_75060 0x75060u
 #define A_75064 0x75064u
 #define A_75070 0x75070u
-#define A_75090 0x75090u
-#define A_750A8 0x750A8u
-#define A_750C0 0x750C0u
+#define R_STREAMS 0x75090u  /* the streams' buffers, &1000 bytes a slot */
+#define R_STEP_START 0x750A8u  /* the frame each slot's current step began */
+#define R_STREAM_POS 0x750C0u  /* each slot's current step */
 #define A_750D8 0x750D8u
 #define A_751F0 0x751F0u
 #define A_753E4 0x753E4u

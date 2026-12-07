@@ -1212,7 +1212,7 @@ static int start(struct runimage *p, const struct front *f)
    */
   procfb(p);  /* line 10500 */
   base = f->drive_music ? 4 : 0;
-  wr32(g, A_70D8C, base);
+  wr32(g, R_CHANNEL, base);
   wr32(g, A_5ACDC, base);
   lock(p);
   snd_attach(g, base + 1, "Engine");

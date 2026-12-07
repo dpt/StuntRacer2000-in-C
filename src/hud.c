@@ -94,7 +94,7 @@ static void flash(struct sr *g, uint32_t t, uint32_t at, uint32_t s, int n)
 /* &70470/&70484: player p's [&708E0 + 4p] digit after the lives drawn last. */
 static void tail(struct sr *g, int p)
 {
-  text(g, (uint32_t)rd32(g, A_70458) + 0x10, A_708E0 + (uint32_t)p * 4, 1);
+  text(g, (uint32_t)rd32(g, A_70458) + 0x10, R_LAST_RESET + (uint32_t)p * 4, 1);
 }
 
 /* &70428/&708F4: Killer, player p's lives (the big font's glyph n is the
@@ -107,7 +107,7 @@ static void lives(struct sr *g, int p, uint32_t at)
   uint32_t s;
   int32_t  n;
 
-  n_at = A_701B0 + (uint32_t)p * 4;
+  n_at = R_LIVES + (uint32_t)p * 4;
   s = n_at;
   n = rd32(g, n_at);
   if (n >= 10)      /* &70498 */
@@ -137,7 +137,7 @@ static void second(struct sr *g, uint32_t base)
   {
     if (rd32(g, R_STATE) != 7)
       return;
-    if (rd32(g, A_701BC) != TIMER_OFF)  /* &708F4 */
+    if (rd32(g, R_WRECK_TIMER + 4) != TIMER_OFF)  /* &708F4 */
       scr = base;
     lives(g, 1, scr + (rd32(g, A_7046C) != 0 ? 0x80u : (uint32_t)rd32(g, A_70C1C)));
     return;
@@ -219,7 +219,7 @@ static void replay(struct sr *g, uint32_t scr, uint32_t base)
   int32_t k;
   int     caption;
 
-  k = rd32(g, A_75050);
+  k = rd32(g, R_CAMERA);
   caption = 0;
   if (k == 0xFF)
   {
@@ -231,7 +231,7 @@ static void replay(struct sr *g, uint32_t scr, uint32_t base)
   }
   else if (k <= 6)      /* &70938 */
   {
-    if (k == 6 ? rd32(g, A_6FB50) == 1
+    if (k == 6 ? rd32(g, R_TWO_DASH) == 1
         : k == rd32(g, R_P1) || k == rd32(g, R_P2) || rd32(g, R_ACTIVE + (uint32_t)k * 4) != 0)
     {
       wr32(g, R_VIEW, k);
@@ -282,7 +282,7 @@ void hud_draw(struct sr *g)
   scr = base + (uint32_t)rd32(g, V_BANK) * ARC_BANK;
   wr32(g, H_SCREEN, (int32_t)scr);
   wr32(g, A_70C30, (int32_t)scr);
-  if (rd32(g, A_6FB18) != 0)
+  if (rd32(g, R_REPLAY) != 0)
     replay(g, scr, base);
   car = (uint32_t)rd32(g, R_CARS + (uint32_t)rd32(g, R_P1) * 4);
   if (rd32(g, A_70BE8) != 0)
@@ -302,7 +302,7 @@ void hud_draw(struct sr *g)
   }
   if (rd32(g, R_STATE) == 7)
   {
-    lives(g, 0, rd32(g, A_701B8) != TIMER_OFF ? base : scr);
+    lives(g, 0, rd32(g, R_WRECK_TIMER) != TIMER_OFF ? base : scr);
   }
   else
   {
@@ -312,7 +312,7 @@ void hud_draw(struct sr *g)
     else
       first(g, scr, car, base);
   }
-  if (rd32(g, A_6FB18) != 1 && rd32(g, R_PLAYERS) == 2)
+  if (rd32(g, R_REPLAY) != 1 && rd32(g, R_PLAYERS) == 2)
     second(g, base);
 }
 
@@ -324,11 +324,11 @@ static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base)
   if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, R_LAPS) + 0x10);
-    small(g, scr + (rd32(g, A_6FB50) == 0 ? (225 * ARC_ROW + 128) : (119 * ARC_ROW + 120)), NUMBER, 0, 0);
+    small(g, scr + (rd32(g, R_TWO_DASH) == 0 ? (225 * ARC_ROW + 128) : (119 * ARC_ROW + 120)), NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
       wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
-      small(g, scr + (rd32(g, A_6FB50) == 0 ? (237 * ARC_ROW + 128) : (119 * ARC_ROW + 128)), NUMBER, 0, 0);
+      small(g, scr + (rd32(g, R_TWO_DASH) == 0 ? (237 * ARC_ROW + 128) : (119 * ARC_ROW + 128)), NUMBER, 0, 0);
     }
   }
   flash(g, A_70404, base + 0x50, A_70B68, 2);

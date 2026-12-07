@@ -77,7 +77,7 @@ int main(int argc, char **argv)
   game_setup(g, &d, GAME_RACE, 1, 1, 0);
   if (!race_start(g))
     return 1;
-  while (rd32(g, A_6FCC8) != 0 && rd32(g, A_70410) >= 0)
+  while (rd32(g, A_6FCC8) != 0 && rd32(g, R_START_SIGN) >= 0)
     race_loop(g);   /* the start sign, before the recording */
   seed = 12345;
   for (f = 0; f < FRAMES; f++)

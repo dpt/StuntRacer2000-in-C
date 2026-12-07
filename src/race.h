@@ -7,7 +7,7 @@
 
 struct sr;
 
-/* The race countdowns at &701AC, &701B8 and &701BC hold this when not running. */
+/* R_END_TIMER and R_WRECK_TIMER hold this when not running. */
 #define TIMER_OFF 0xFF
 
 /* &6F77C: reset the world lists, move every car one step, then draw the
