@@ -25,7 +25,7 @@ static uint32_t car_at(struct sr *g, int32_t slot)
 static void count(struct sr *g, int32_t slot, uint32_t total)
 {
   if (rd32(g, R_FROZEN) != 1)
-    wr32(g, total, rd32(g, total) + rd32(g, car_at(g, slot) + 0x74));
+    wr32(g, total, rd32(g, total) + rd32(g, car_at(g, slot) + CAR_SPEED));
 }
 
 static void human(struct sr *g, int32_t slot, int32_t view)
@@ -914,7 +914,7 @@ static void car_reset(struct sr *g, int32_t full, int32_t which)
     if (s == rd32(g, R_P2))
       wr32(g, A_708E4, 0);
     car = car_at(g, s);
-    for (off = start; off < 0x124; off += 4)
+    for (off = start; off < CAR_SIZE; off += 4)
     {
       if (off == 0x18)
         v = rd32(g, A_6FCA4) != 0 ? 2 : 0;

@@ -1283,7 +1283,7 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
   p = (uint32_t)rd32(g, 0x5C9C4);
   wr32(g, p, (int32_t)(car + 0x64));
   wr32(g, 0x5C9C4, (int32_t)(p + 4));
-  wr32(g, 0x5C9CC, rd32(g, NCARS) + 1);
+  wr32(g, NCARS, rd32(g, NCARS) + 1);
   wr32(g, G_CAR, (int32_t)car);
   wr32(g, G_AI, ai);
   if (ai != 1)

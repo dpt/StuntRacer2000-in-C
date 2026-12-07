@@ -424,7 +424,8 @@
 #define A_715D8 0x715D8u
 #define A_74928 0x74928u
 #define A_7499C 0x7499Cu
-#define A_75CCC 0x75CCCu
+#define A_75CCC 0x75CCCu  /* the recording's streams, STREAM_SIZE bytes per car slot */
+#define STREAM_SIZE 0x1000u
 
 /* ----- module load addresses ----- */
 
