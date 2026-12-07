@@ -27,7 +27,7 @@ static const struct
 /* What PROCq and its callers set for a one-player race, slot 4 the player. */
 static const uint32_t setting[][2] =
 {
-  { A_7499C, 0x1FEC000 }, /* the screen base (OS_ReadVduVariables) */
+  { SCREEN_START, 0x1FEC000 }, /* the screen base (OS_ReadVduVariables) */
   { R_P1, 4 },   /* player 1's slot */
   { R_P2, 0xFF },  /* no player 2 */
   { R_PLAYERS, 1 },   /* players */

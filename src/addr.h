@@ -348,7 +348,7 @@
 #define R_EXIT 0x7504Cu  /* &FF while racing; 0 ended, &FE quit, 10 a session's replay done */
 #define R_CAMERA 0x75050u  /* the camera chosen in a replay, &FF for none */
 #define R_STREAM_FULL 0x7505Cu  /* the slot whose buffer filled, &FF for none */
-#define R_DEVICE 0x75060u  /* 2 words: the players' input devices (!Ak%, !Bk%), FNJ of the driver's: 0 keys, 3 mouse, 5 joystick; 1 both on the keys */
+#define R_DEVICE 0x75060u  /* 2 words: the players' input devices (!Ak%, !Bk%), FNJ of the driver's: 0 keys, 3 mouse, 5 RTFM joystick, 6 Acorn joystick; 1 both on the keys */
 #define A_75070 0x75070u
 #define R_STREAMS 0x75090u  /* the streams' buffers, &1000 bytes a slot */
 #define R_STEP_START 0x750A8u  /* the frame each slot's current step began */
@@ -386,14 +386,14 @@
 #define A_4A74C 0x4A74Cu
 #define A_5A5DC 0x5A5DCu
 #define SPARKS 0x60098u   /* SPARK_COUNT slots of SPARK_SIZE bytes (car.h) */
-#define A_6E05C 0x6E05Cu
+#define TERRAIN_NAMES 0x6E05Cu  /* Yp%: the track types' names, 16 bytes each (FN_) */
 #define MESSAGES_PTR 0x6F068u
 #define A_6FC40 0x6FC40u
 #define A_6FC4C 0x6FC4Cu
 #define A_6FCA8 0x6FCA8u
-#define A_715D8 0x715D8u
+#define KIND_NAMES 0x715D8u  /* ap%: the recording kinds' names, 16 bytes each (FNK) */
 #define A_74928 0x74928u
-#define A_7499C 0x7499Cu
+#define SCREEN_START 0x7499Cu  /* zo%: the screen's start, from OS_ReadVduVariables */
 #define D_STREAMS 0x75CCCu  /* the recording's streams, STREAM_SIZE bytes per car slot */
 #define STREAM_SIZE 0x1000u
 
