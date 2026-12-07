@@ -31,7 +31,7 @@ static void text(struct sr *g, uint32_t at, uint32_t s, int n)
       arc_store(g, p, (arc_load(g, p) & (uint32_t)rd32(g, glyph)) | (uint32_t)rd32(g, glyph + 4));
       arc_store(g, p + 4, (arc_load(g, p + 4) & (uint32_t)rd32(g, glyph + 8)) | (uint32_t)rd32(g, glyph + 12));
       glyph += 16;
-      p += 0xA0;
+      p += ARC_ROW;
     }
     at += (uint32_t)adv;
   }
@@ -57,12 +57,12 @@ static void small(struct sr *g, uint32_t at, uint32_t s, int n, int32_t bg)
     {
       arc_store(g, at, arc_load(g, src) | (uint32_t)rd32(g, glyph));
       glyph += 4;
-      at += 0xA0;
-      src += 0xA0;
+      at += ARC_ROW;
+      src += ARC_ROW;
     }
     arc_store(g, at, arc_load(g, src));
-    at -= 0x4FC;
-    src -= 0x4FC;
+    at -= 8 * ARC_ROW - 4;
+    src -= 8 * ARC_ROW - 4;
   }
   while (s < end);
 }
@@ -124,7 +124,7 @@ static void lives(struct sr *g, int p, uint32_t at)
   tail(g, p);
 }
 
-/* &70630: the second player's half, 0x5000 bytes (128 rows) lower. */
+/* &70630: the second player's half, 128 rows lower. */
 static void second(struct sr *g, uint32_t base)
 {
   uint32_t scr;
@@ -164,23 +164,23 @@ static void second(struct sr *g, uint32_t base)
       wr32(g, A_70B80, (int32_t)r);
     }
     if (rd32(g, A_70B7C) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B7C), scr + 0x10E0, 1);
+      arrow(g, (uint32_t)rd32(g, A_70B7C), scr + 27 * ARC_ROW, 1);
     if (rd32(g, A_70B80) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B80), scr + 0x1140 - 4, 0);  /* &7071C: 15 - n */
+      arrow(g, (uint32_t)rd32(g, A_70B80), scr + 27 * ARC_ROW + 96 - 4, 0);  /* &7071C: 15 - n */
   }
   flash(g, A_703F8, scr + 0x66, (uint32_t)rd32(g, A_6FC1C), 8);
   flash(g, A_70400, scr + 0x50, A_70B4C, 2);
   if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, A_6FC34) + 0x10);
-    small(g, scr + 0x4AD8, NUMBER, 0, 0);
+    small(g, scr + 119 * ARC_ROW + 120, NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
       wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
-      small(g, scr + 0x4AE0, NUMBER, 0, 0);
+      small(g, scr + 119 * ARC_ROW + 128, NUMBER, 0, 0);
     }
   }
-  flash(g, A_70408, base + 0x5050, A_70B6C, 2);
+  flash(g, A_70408, base + 128 * ARC_ROW + 80, A_70B6C, 2);
 }
 
 static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base);
@@ -204,7 +204,7 @@ static void message(struct sr *g, uint32_t at, int m)
     if (y >= 0xF6)
       return;
     if (n > 0)
-      small(g, at + rd8(g, p + 1) + y * 0xA0, p + 3, n, 0);
+      small(g, at + rd8(g, p + 1) + y * ARC_ROW, p + 3, n, 0);
     p += 3 + (uint32_t)n;
   }
 }
@@ -279,7 +279,7 @@ void hud_draw(struct sr *g)
 
   base = (uint32_t)rd32(g, (uint32_t)rd32(g, A_703EC));
   wr32(g, H_BASE, (int32_t)base);
-  scr = base + (uint32_t)rd32(g, V_BANK) * 0xA000;
+  scr = base + (uint32_t)rd32(g, V_BANK) * ARC_BANK;
   wr32(g, H_SCREEN, (int32_t)scr);
   wr32(g, A_70C30, (int32_t)scr);
   if (rd32(g, A_6FB18) != 0)
@@ -296,9 +296,9 @@ void hud_draw(struct sr *g)
       wr32(g, A_70B78, (int32_t)r);
     }
     if (rd32(g, A_70B74) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B74), scr + 0x10E0, 1);
+      arrow(g, (uint32_t)rd32(g, A_70B74), scr + 27 * ARC_ROW, 1);
     if (rd32(g, A_70B78) != 0)
-      arrow(g, (uint32_t)rd32(g, A_70B78), scr + 0x1140, 0);
+      arrow(g, (uint32_t)rd32(g, A_70B78), scr + 27 * ARC_ROW + 96, 0);
   }
   if (rd32(g, R_STATE) == 7)
   {
@@ -324,11 +324,11 @@ static void first(struct sr *g, uint32_t scr, uint32_t car, uint32_t base)
   if (rd32(g, A_708DC) != 0 && rd32(g, car + CAR_VIEW) == 0)
   {
     wr32(g, NUMBER, rd32(g, A_70260) - rd32(g, R_LAPS) + 0x10);
-    small(g, scr + (rd32(g, A_6FB50) == 0 ? 0x8D20u : 0x4AD8u), NUMBER, 0, 0);
+    small(g, scr + (rd32(g, A_6FB50) == 0 ? (225 * ARC_ROW + 128) : (119 * ARC_ROW + 120)), NUMBER, 0, 0);
     if (rd32(g, A_70BE8) != 0)
     {
       wr32(g, NUMBER, rd32(g, car + CAR_RANK) + 0x10);
-      small(g, scr + (rd32(g, A_6FB50) == 0 ? 0x94A0u : 0x4AE0u), NUMBER, 0, 0);
+      small(g, scr + (rd32(g, A_6FB50) == 0 ? (237 * ARC_ROW + 128) : (119 * ARC_ROW + 128)), NUMBER, 0, 0);
     }
   }
   flash(g, A_70404, base + 0x50, A_70B68, 2);
@@ -345,7 +345,7 @@ static void dot(struct sr *g, uint32_t scr, int x, int y, int c)
 
   if (x < 0 || x >= 320 || y < 0 || y >= 256)
     return;
-  p = screen_at(g, scr + (uint32_t)(y * 160 + x / 2));
+  p = screen_at(g, scr + (uint32_t)y * ARC_ROW + (uint32_t)(x / 2));
   *p = (uint8_t)(x & 1 ? (*p & 0x0F) | c << 4 : (*p & 0xF0) | c);
 }
 
@@ -429,7 +429,7 @@ void hud_start(struct sr *g, int n)
   int      i;
   int      ch;
 
-  scr = ARC_SCREEN + 0xA000;  /* the VDU's bank, where race_step drew */
+  scr = ARC_SCREEN + ARC_BANK;  /* the VDU's bank, where race_step drew */
   /* VDU 29: two players (not the tag game) take the sign down 226 */
   oy = rd32(g, R_PLAYERS) == 2 && rd32(g, A_7046C) == 0 ? -226 : 0;
   inner = n == 3 ? 0 : n == 0 ? 3 : 7;

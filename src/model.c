@@ -851,7 +851,7 @@ void model_scene(struct sr *g,
   wr32(g, A_25E10, w);
   wr32(g, A_25FF8, h);
   wr32(g, A_25FFC, w);
-  wr32(g, S_FILL, (h + 1) * 160);
+  wr32(g, S_FILL, (h + 1) * (int32_t)ARC_ROW);
   wr32(g, A_25E20, (int32_t)screen);
   wr32(g, A_26004, (int32_t)screen);
   wr32(g, S_SCREEN, (int32_t)screen);

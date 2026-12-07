@@ -13,9 +13,13 @@
 
 #define ARC_MEM_SIZE 0x80000u
 
-/* Screen memory: two mode 9 banks of &A000 bytes at the top of the low 32 MB. */
+/* Screen memory: two mode 9 banks of &A000 bytes at the top of the low 32 MB,
+ * 256 rows of 160 bytes (320 pixels at 4 bits) each.
+ */
 #define ARC_SCREEN 0x1FEC000u
 #define ARC_SCREEN_SIZE 0x14000u
+#define ARC_BANK 0xA000u
+#define ARC_ROW 160u
 
 struct sr
 {

@@ -812,7 +812,7 @@ static void paint(struct runimage *p,
   const uint8_t *src;
   int            i;
 
-  src = screen_at(p->g, (uint32_t)rd32(p->g, SCREEN_BASE) + (uint32_t)rd32(p->g, BANK) * 0xA000);
+  src = screen_at(p->g, (uint32_t)rd32(p->g, SCREEN_BASE) + (uint32_t)rd32(p->g, BANK) * ARC_BANK);
   for (i = 0; i < W * H / 2; i++)
   {
     p->px[2 * i] = p->pal[menu != NULL ? menu[2 * i] & 15 : src[i] & 15];
@@ -1235,7 +1235,7 @@ static int start(struct runimage *p, const struct front *f)
    * VDU's bank), not what the front end left on the shown one (View Track's
    * plan)
    */
-  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + 0xA000), 0xA000);
+  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + ARC_BANK), ARC_BANK);
   unlock(p);
   return ok;
 }
@@ -2189,7 +2189,7 @@ static int run(struct runimage *p)
 
       ed = p->browse.slot == p->browse.player2 ? &f->other : &f->d;
       ep = p->browse.slot == p->browse.player2 ? p->browse.slot : p->browse.player;
-      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
       for (i = 0; i < W * H / 2; i++)
       {
         menu[2 * i] = scr[i] & 15;
@@ -2214,7 +2214,7 @@ static int run(struct runimage *p)
     }
     else if (racing && panel && ticks(p) - panel_at < 5000)
     {
-      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+      scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
       for (i = 0; i < W * H / 2; i++)
       {
         menu[2 * i] = scr[i] & 15;
@@ -2338,7 +2338,7 @@ static int run(struct runimage *p)
           unlock(p);
         }
         /* PROCa's outline in colour 9 round the text, then the view */
-        scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * 0xA000);
+        scr = screen_at(g, (uint32_t)rd32(g, SCREEN_BASE) + (uint32_t)rd32(g, BANK) * ARC_BANK);
         for (i = 0; i < W * H; i++)
           text[i] = menu[i] != FRONT_CLEAR;
         for (i = 0; i < W * H; i++)

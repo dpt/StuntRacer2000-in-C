@@ -787,7 +787,7 @@ static void countdown(struct sr *g)
   wr32(g, V_BANK, 0);
   hud_start(g, rd32(g, A_70410));
   /* h% A%=3 B%=1: shown by a copy onto the bank at &1FEC000 */
-  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + 0xA000), 0xA000);
+  memcpy(screen_at(g, ARC_SCREEN), screen_at(g, ARC_SCREEN + ARC_BANK), ARC_BANK);
   wr32(g, A_70414, rd32(g, A_70414) - 1);
   if (rd32(g, A_70414) >= 0)
     return;

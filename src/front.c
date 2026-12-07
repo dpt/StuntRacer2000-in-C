@@ -3009,12 +3009,12 @@ static void map(struct sr *g, uint8_t *px, const struct front *f)
   }
   for (y = 0; y < 160; y++)
     for (x = 0; x < 129; x++)
-      *screen_at(g, win + (uint32_t)(y * 160 + x)) = 0xEE;
+      *screen_at(g, win + (uint32_t)(y * ARC_ROW + x)) = 0xEE;
   poly_window(g, win, 256, 159);
   world_map(g, 0, f->map_zoom, f->map_x, f->map_y, 0, 3);  /* F% = 0, G% as PROCda leaves it */
   for (y = 0; y < 160; y++)
   {
-    s = screen_at(g, win + (uint32_t)(y * 160));
+    s = screen_at(g, win + (uint32_t)(y * ARC_ROW));
     for (x = 0; x < 128; x++)
     {
       px[(78 + y) * FRONT_W + 32 + 2 * x] = s[x] & 15;

@@ -387,13 +387,13 @@ void view_draw(struct sr *g,
   wr32(g, V_CAR, (int32_t)car);
   if (split == 2)
   {
-    wr32(g, V_SCREEN, rd32(g, V_SCREEN) + 0x5000);
+    wr32(g, V_SCREEN, rd32(g, V_SCREEN) + 128 * ARC_ROW);
   }
   else
   {
     bank = 1 - rd32(g, V_BANK);
     wr32(g, V_BANK, bank);
-    wr32(g, V_SCREEN, rd32(g, V_BASE) + bank * 0xA000);
+    wr32(g, V_SCREEN, rd32(g, V_BASE) + bank * ARC_BANK);
   }
   screen = (uint32_t)rd32(g, V_SCREEN);
   ext = rd32(g, car + CAR_VIEW);
@@ -413,7 +413,7 @@ void view_draw(struct sr *g,
     if (gear < 1)
       gear = 1;
     /* The flags from the split test survive &C480. */
-    armlet_call(g, (uint32_t)rd32(g, V_DASH), split ? screen - 0x5000 : screen, (uint32_t)gear, 0);
+    armlet_call(g, (uint32_t)rd32(g, V_DASH), split ? screen - 128 * ARC_ROW : screen, (uint32_t)gear, 0);
     needles(g, car, split);
   }
   if (rd32(g, A_5ACA4) != 1)
