@@ -12,6 +12,13 @@
 #include "poly.h"
 #include "world.h"
 
+/* Half the road's width: pieces' surfaces lie within this of their centre
+ * line.
+ */
+#define ROAD 0x300
+
+#define SQ(a) ((a) * (a))
+
 /* Result of one collision handler: type SURF_NONE means no hit. */
 struct hit
 {
@@ -33,7 +40,8 @@ static struct hit h_square(int32_t x, int32_t y, int32_t a, int32_t type)
 }
 
 /* &28938 family: quarter ring. The box limits are tested first, then the
- * centre moves to (cx, cy) and the squared radius must lie in [lo, hi]. A hit
+ * centre moves to (cx, cy) and the distance must lie within ROAD of the
+ * radius |cx|. A hit
  * needs the probe height in [zlo, zhi] and is ground of height h.
  */
 static struct hit h_ring(struct sr *g,
@@ -45,8 +53,6 @@ static struct hit h_ring(struct sr *g,
                          int32_t    y1,
                          int32_t    cx,
                          int32_t    cy,
-                         int32_t    lo,
-                         int32_t    hi,
                          int32_t    zlo,
                          int32_t    zhi,
                          int32_t    h)
@@ -60,7 +66,7 @@ static struct hit h_ring(struct sr *g,
   x -= cx;
   y -= cy;
   d = (int32_t)((uint32_t)x * (uint32_t)x + (uint32_t)y * (uint32_t)y);
-  if (d < lo || d > hi)
+  if (d < SQ(iabs(cx) - ROAD) || d > SQ(iabs(cx) + ROAD))
     return r;
   z = rd32(g, PROBE_Z);
   if (z < zlo || z > zhi)
@@ -111,17 +117,17 @@ static struct hit h_bank(struct sr *g,
 
   x -= sx * 0x1000;
   y += sy * 0x1000;
-  if (sx > 0 ? (x > 0x300 || x < -0x2000) : (x < -0x300 || x > 0x2000))
+  if (sx > 0 ? (x > ROAD || x < -0x2000) : (x < -ROAD || x > 0x2000))
     return r;
-  if (sy > 0 ? (y < -0x300 || y > 0x2000) : (y > 0x300 || y < -0x2000))
+  if (sy > 0 ? (y < -ROAD || y > 0x2000) : (y > ROAD || y < -0x2000))
     return r;
   x = asr(x + sx * 0x2000, 1);
   y = asr(y - sy * 0x2000, 1);
   d = (int32_t)((uint32_t)x * (uint32_t)x + (uint32_t)y * (uint32_t)y);
-  if (d < 0xD24000 || d > 0x1324000)
+  if (d < SQ((0x2000 - ROAD) / 2) || d > SQ((0x2000 + ROAD) / 2))
     return r;
   r.type = SURF_BANK;
-  r.h = rd32(g, A_26C5C + (uint32_t)asr(d - 0xD24000, 12) * 4);
+  r.h = rd32(g, A_26C5C + (uint32_t)asr(d - SQ((0x2000 - ROAD) / 2), 12) * 4);
   return r;
 }
 
@@ -200,7 +206,7 @@ static struct hit h_slope(struct sr *g,
   struct hit r = { SURF_NONE, 0 };
   int32_t lo;
 
-  if (x > 0x300 || x < -0x300)
+  if (x > ROAD || x < -ROAD)
     return r;
   y = (int32_t)((uint32_t)y + (uint32_t)b);
   if (y < 0 || y > 2 * b)
@@ -221,7 +227,7 @@ static struct hit h_slope_down(struct sr *g,
   struct hit r = { SURF_NONE, 0 };
   int32_t hi;
 
-  if (x > 0x300 || x < -0x300)
+  if (x > ROAD || x < -ROAD)
     return r;
   y = (int32_t)((uint32_t)y + 0x2000);
   if (y < 0 || y > 0x4000)
@@ -239,7 +245,7 @@ static struct hit h_ramp2_neg(int32_t x, int32_t y, int32_t t, int32_t type)
 {
   struct hit r = { SURF_NONE, 0 };
 
-  if (y > 0 || iabs(x) > 0x300 || y < 2 * t)
+  if (y > 0 || iabs(x) > ROAD || y < 2 * t)
     return r;
   r.type = type;
   r.h = y <= t ? asr(y, 1) - t : (int32_t)((uint32_t)(y - t) << 1) - t / 2;
@@ -251,7 +257,7 @@ static struct hit h_ramp2_pos(int32_t x, int32_t y, int32_t t, int32_t type)
 {
   struct hit r = { SURF_NONE, 0 };
 
-  if (y < 0 || iabs(x) > 0x300 || y > 2 * t)
+  if (y < 0 || iabs(x) > ROAD || y > 2 * t)
     return r;
   r.type = type;
   r.h = y >= t ? t - asr(y, 1) : t / 2 - (int32_t)((uint32_t)(y - t) << 1);
@@ -268,7 +274,7 @@ static struct hit h_mound(int32_t u, int32_t v)
 
   r.type = SURF_JUMP - 1;
   h = asr(u, 1);
-  r.h = h + arc_div((int32_t)((uint32_t)v * (uint32_t)h), 0x300);
+  r.h = h + arc_div((int32_t)((uint32_t)v * (uint32_t)h), ROAD);
   return r;
 }
 
@@ -362,7 +368,7 @@ static struct hit handler(struct sr *g,
   case 0x2861C:
     return h_slope_down(g, x, y, model + 0x5C, model + 0x38);
   case 0x286EC:   /* the underside, hit from below */
-    if (rd32(g, PROBE_Z) > -0x400 || x > 0x300 || x < -0x300)
+    if (rd32(g, PROBE_Z) > -0x400 || x > ROAD || x < -ROAD)
       return r;
     y = (int32_t)((uint32_t)y + 0x2000);
     if (y < 0 || y > 0x4000)
@@ -377,31 +383,31 @@ static struct hit handler(struct sr *g,
   case 0x284C0:
     return h_square(x, y, 0x400, SURF_GATE_X2);
   case 0x28938:
-    return h_ring(g, x, y, -0x2000, 0x300, -0x300, 0x2000, -0x2000, 0x2000, 0x3490000, 0x4C90000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x2000, ROAD, -ROAD, 0x2000, -0x2000, 0x2000, -0x400, 0x400, 0);
   case 0x289B8:
-    return h_ring(g, x, y, -0x300, 0x2000, -0x300, 0x2000, 0x2000, 0x2000, 0x3490000, 0x4C90000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x2000, -ROAD, 0x2000, 0x2000, 0x2000, -0x400, 0x400, 0);
   case 0x28A38:
-    return h_ring(g, x, y, -0x300, 0x2000, -0x2000, 0x300, 0x2000, -0x2000, 0x3490000, 0x4C90000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x2000, -0x2000, ROAD, 0x2000, -0x2000, -0x400, 0x400, 0);
   case 0x28BB8:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x300, 0x4000, 0x4000, 0x4000, 0xE890000, 0x11890000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x4000, -ROAD, 0x4000, 0x4000, 0x4000, -0x400, 0x400, 0);
   case 0x28C38:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x4000, 0x300, 0x4000, -0x4000, 0xE890000, 0x11890000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x4000, -0x4000, ROAD, 0x4000, -0x4000, -0x400, 0x400, 0);
   case 0x28DF0:
-    return h_bar(g, x, y, 0x1000, 0x300, -0x400, 0x400, 0);
+    return h_bar(g, x, y, 0x1000, ROAD, -0x400, 0x400, 0);
   case 0x28EA8:
-    return h_bar(g, x, y, 0x300, 0x800, -0x400, 0x400, 0);
+    return h_bar(g, x, y, ROAD, 0x800, -0x400, 0x400, 0);
   case 0x2A048:
-    return h_bar(g, x, y, 0x2000, 0x300, -0x400, 0x400, 0);
+    return h_bar(g, x, y, 0x2000, ROAD, -0x400, 0x400, 0);
   case 0x2A0A4:
-    return h_bar(g, x, y, 0x300, 0x2000, -0x400, 0x400, 0);
+    return h_bar(g, x, y, ROAD, 0x2000, -0x400, 0x400, 0);
   case 0x2906C:   /* ramp half, y >= 0 */
-    if (y < 0 || iabs(x) > 0x300 || y > 0x800)
+    if (y < 0 || iabs(x) > ROAD || y > 0x800)
       return r;
     r.type = SURF_JUMP - 1;
     r.h = 0x400 - asr(y, 1);
     return r;
   case 0x290F4:   /* ramp half, y <= 0 */
-    if (y > 0 || iabs(x) > 0x300 || y < -0x800)
+    if (y > 0 || iabs(x) > ROAD || y < -0x800)
       return r;
     r.type = SURF_JUMP - 1;
     r.h = asr(y, 1) + 0x400;
@@ -415,109 +421,109 @@ static struct hit handler(struct sr *g,
   case 0x295DC:
     return h_bank(g, x, y, 1, -1);
   case 0x296D8:
-    if (!h_jump_in(g, x, y, 0x1000, 0x300))
+    if (!h_jump_in(g, x, y, 0x1000, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(x + 0x1000) * (uint32_t)(0x300 - y)), 13);
+    r.h = asr((int32_t)((uint32_t)(x + 0x1000) * (uint32_t)(ROAD - y)), 13);
     return r;
   case 0x2993C:
-    if (!h_jump_in(g, x, y, 0x1000, 0x300))
+    if (!h_jump_in(g, x, y, 0x1000, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(x + 0x1000) * (uint32_t)(y + 0x300)), 13);
+    r.h = asr((int32_t)((uint32_t)(x + 0x1000) * (uint32_t)(y + ROAD)), 13);
     return r;
   case 0x299BC:
-    if (!h_jump_in(g, x, y, 0x300, 0x1000))
+    if (!h_jump_in(g, x, y, ROAD, 0x1000))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(y + 0x1000) * (uint32_t)(x + 0x300)), 13);
+    r.h = asr((int32_t)((uint32_t)(y + 0x1000) * (uint32_t)(x + ROAD)), 13);
     return r;
   case 0x2A320:
-    if (!h_jump_in(g, x, y, 0x300, 0x800))
+    if (!h_jump_in(g, x, y, ROAD, 0x800))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = x + 0x300;
+    r.h = x + ROAD;
     return r;
   case 0x2A470:
-    if (!h_jump_in(g, x, y, 0x800, 0x300))
+    if (!h_jump_in(g, x, y, 0x800, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = y + 0x300;
+    r.h = y + ROAD;
     return r;
   case 0x29A70:
-    if (iabs(x) > 0x400 || iabs(y) > 0x300)
+    if (iabs(x) > 0x400 || iabs(y) > ROAD)
       return r;
     r.type = SURF_BUMP;
     r.h = asr(0x400 - iabs(x), 2);
     return r;
   case 0x28738:
-    return h_ring(g, x, y, -0x1000, 0x300, -0x300, 0x1000, -0x1000, 0x1000, 0xA90000, 0x1690000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x1000, ROAD, -ROAD, 0x1000, -0x1000, 0x1000, -0x400, 0x400, 0);
   case 0x287B8:
-    return h_ring(g, x, y, -0x300, 0x1000, -0x300, 0x1000, 0x1000, 0x1000, 0xA90000, 0x1690000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x1000, -ROAD, 0x1000, 0x1000, 0x1000, -0x400, 0x400, 0);
   case 0x28838:
-    return h_ring(g, x, y, -0x300, 0x1000, -0x1000, 0x300, 0x1000, -0x1000, 0xA90000, 0x1690000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -ROAD, 0x1000, -0x1000, ROAD, 0x1000, -0x1000, -0x400, 0x400, 0);
   case 0x288B8:
-    return h_ring(g, x, y, -0x1000, 0x300, -0x1000, 0x300, -0x1000, -0x1000, 0xA90000, 0x1690000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x1000, ROAD, -0x1000, ROAD, -0x1000, -0x1000, -0x400, 0x400, 0);
   case 0x28AB8:
-    return h_ring(g, x, y, -0x2000, 0x300, -0x2000, 0x300, -0x2000, -0x2000, 0x3490000, 0x4C90000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x2000, ROAD, -0x2000, ROAD, -0x2000, -0x2000, -0x400, 0x400, 0);
   case 0x28B38:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x300, 0x4000, -0x4000, 0x4000, 0xE890000, 0x11890000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x4000, ROAD, -ROAD, 0x4000, -0x4000, 0x4000, -0x400, 0x400, 0);
   case 0x28CB8:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x4000, 0x300, -0x4000, -0x4000, 0xE890000, 0x11890000, -0x400, 0x400, 0);
+    return h_ring(g, x, y, -0x4000, ROAD, -0x4000, ROAD, -0x4000, -0x4000, -0x400, 0x400, 0);
   case 0x29D4C:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x300, 0x4000, -0x4000, 0x4000, 0xE890000, 0x11890000, 0x1C00, 0x2400, 0x2000);
+    return h_ring(g, x, y, -0x4000, ROAD, -ROAD, 0x4000, -0x4000, 0x4000, 0x1C00, 0x2400, 0x2000);
   case 0x29DCC:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x300, 0x4000, 0x4000, 0x4000, 0xE890000, 0x11890000, 0x1C00, 0x2400, 0x2000);
+    return h_ring(g, x, y, -ROAD, 0x4000, -ROAD, 0x4000, 0x4000, 0x4000, 0x1C00, 0x2400, 0x2000);
   case 0x29E4C:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x4000, 0x300, 0x4000, -0x4000, 0xE890000, 0x11890000, 0x1C00, 0x2400, 0x2000);
+    return h_ring(g, x, y, -ROAD, 0x4000, -0x4000, ROAD, 0x4000, -0x4000, 0x1C00, 0x2400, 0x2000);
   case 0x29ECC:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x4000, 0x300, -0x4000, -0x4000, 0xE890000, 0x11890000, 0x1C00, 0x2400, 0x2000);
+    return h_ring(g, x, y, -0x4000, ROAD, -0x4000, ROAD, -0x4000, -0x4000, 0x1C00, 0x2400, 0x2000);
   case 0x2ADE0:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x300, 0x4000, -0x4000, 0x4000, 0xE890000, 0x11890000, 0x7C00, 0x8400, 0x8000);
+    return h_ring(g, x, y, -0x4000, ROAD, -ROAD, 0x4000, -0x4000, 0x4000, 0x7C00, 0x8400, 0x8000);
   case 0x2AE60:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x300, 0x4000, 0x4000, 0x4000, 0xE890000, 0x11890000, 0x7C00, 0x8400, 0x8000);
+    return h_ring(g, x, y, -ROAD, 0x4000, -ROAD, 0x4000, 0x4000, 0x4000, 0x7C00, 0x8400, 0x8000);
   case 0x2AF60:
-    return h_ring(g, x, y, -0x4000, 0x300, -0x4000, 0x300, -0x4000, -0x4000, 0xE890000, 0x11890000, 0x7C00, 0x8400, 0x8000);
+    return h_ring(g, x, y, -0x4000, ROAD, -0x4000, ROAD, -0x4000, -0x4000, 0x7C00, 0x8400, 0x8000);
   case 0x28D38:
-    return h_bar(g, x, y, 0x400, 0x300, -0x400, 0x400, 0);
+    return h_bar(g, x, y, 0x400, ROAD, -0x400, 0x400, 0);
   case 0x28D94:
-    return h_bar(g, x, y, 0x800, 0x300, -0x400, 0x400, 0);
+    return h_bar(g, x, y, 0x800, ROAD, -0x400, 0x400, 0);
   case 0x28E4C:
-    return h_bar(g, x, y, 0x300, 0x400, -0x400, 0x400, 0);
+    return h_bar(g, x, y, ROAD, 0x400, -0x400, 0x400, 0);
   case 0x28F04:
-    return h_bar(g, x, y, 0x300, 0x1000, -0x400, 0x400, 0);
+    return h_bar(g, x, y, ROAD, 0x1000, -0x400, 0x400, 0);
   case 0x2A15C:
-    return h_bar(g, x, y, 0x300, 0x2000, -0x400, 0x400, 0);
+    return h_bar(g, x, y, ROAD, 0x2000, -0x400, 0x400, 0);
   case 0x2A100:
-    return h_bar(g, x, y, 0x2000, 0x300, -0x400, 0x400, 0);
+    return h_bar(g, x, y, 0x2000, ROAD, -0x400, 0x400, 0);
   case 0x2AFE0:
-    return h_bar(g, x, y, 0x300, 0x2000, 0x7C00, 0x8400, 0x8000);
+    return h_bar(g, x, y, ROAD, 0x2000, 0x7C00, 0x8400, 0x8000);
   case 0x2AEE0:
-    return h_ring(g, x, y, -0x300, 0x4000, -0x4000, 0x300, 0x4000, -0x4000, 0xE890000, 0x11890000, 0x7C00, 0x8400, 0x8000);
+    return h_ring(g, x, y, -ROAD, 0x4000, -0x4000, ROAD, 0x4000, -0x4000, 0x7C00, 0x8400, 0x8000);
   case 0x2A2C4:
     return h_bar(g, x, y, 0x2000, 0x2000, -0x400, 0x400, 0);
   case 0x29F4C:
-    return h_bar(g, x, y, 0x300, 0x2000, 0x1C00, 0x2400, 0x2000);
+    return h_bar(g, x, y, ROAD, 0x2000, 0x1C00, 0x2400, 0x2000);
   case 0x29FA8:
-    return h_bar(g, x, y, 0x2000, 0x300, 0x1C00, 0x2400, 0x2000);
+    return h_bar(g, x, y, 0x2000, ROAD, 0x1C00, 0x2400, 0x2000);
   case 0x2A20C:
-    return h_bar(g, x, y, 0x2000, 0x300, 0x400, 0xC00, 0x800);
+    return h_bar(g, x, y, 0x2000, ROAD, 0x400, 0xC00, 0x800);
   case 0x2A268:
-    return h_bar(g, x, y, 0x300, 0x2000, 0x400, 0xC00, 0x800);
+    return h_bar(g, x, y, ROAD, 0x2000, 0x400, 0xC00, 0x800);
   case 0x2B03C:
-    return h_bar(g, x, y, 0x2000, 0x300, 0x7C00, 0x8400, 0x8000);
+    return h_bar(g, x, y, 0x2000, ROAD, 0x7C00, 0x8400, 0x8000);
   case 0x28F5C:
-    return h_ramp(y, x, 1, 0x300, 0x1000, SURF_JUMP, 0x800);
+    return h_ramp(y, x, 1, ROAD, 0x1000, SURF_JUMP, 0x800);
   case 0x28FA0:
-    return h_ramp(x, y, 1, 0x300, 0x1000, SURF_JUMP, 0x800);
+    return h_ramp(x, y, 1, ROAD, 0x1000, SURF_JUMP, 0x800);
   case 0x28FE4:
-    return h_ramp(y, x, -1, 0x300, 0x1000, SURF_JUMP, 0x800);
+    return h_ramp(y, x, -1, ROAD, 0x1000, SURF_JUMP, 0x800);
   case 0x29028:
-    return h_ramp(x, y, -1, 0x300, 0x1000, SURF_JUMP, 0x800);
+    return h_ramp(x, y, -1, ROAD, 0x1000, SURF_JUMP, 0x800);
   case 0x290B0:
-    return h_ramp(x, y, 1, 0x300, 0x800, SURF_JUMP - 1, 0x400);
+    return h_ramp(x, y, 1, ROAD, 0x800, SURF_JUMP - 1, 0x400);
   case 0x29138:
-    return h_ramp(x, y, -1, 0x300, 0x800, SURF_JUMP - 1, 0x400);
+    return h_ramp(x, y, -1, ROAD, 0x800, SURF_JUMP - 1, 0x400);
   case 0x29234:
     return h_ramp2_neg(x, y, -0x800, SURF_JUMP - 2);
   case 0x2939C:
@@ -535,61 +541,61 @@ static struct hit handler(struct sr *g,
   case 0x293F4:
     return h_ramp2_neg(y, x, -0x400, SURF_JUMP_LAST);
   case 0x29660:
-    if (!h_jump_in(g, x, y, 0x300, 0x1000))
+    if (!h_jump_in(g, x, y, ROAD, 0x1000))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(0x1000 - y) * (uint32_t)(x + 0x300)), 13);
+    r.h = asr((int32_t)((uint32_t)(0x1000 - y) * (uint32_t)(x + ROAD)), 13);
     return r;
   case 0x29754:
-    if (!h_jump_in(g, x, y, 0x1000, 0x300))
+    if (!h_jump_in(g, x, y, 0x1000, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(0x1000 - x) * (uint32_t)(0x300 - y)), 13);
+    r.h = asr((int32_t)((uint32_t)(0x1000 - x) * (uint32_t)(ROAD - y)), 13);
     return r;
   case 0x297D4:
-    if (!h_jump_in(g, x, y, 0x300, 0x1000))
+    if (!h_jump_in(g, x, y, ROAD, 0x1000))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(0x1000 - y) * (uint32_t)(0x300 - x)), 13);
+    r.h = asr((int32_t)((uint32_t)(0x1000 - y) * (uint32_t)(ROAD - x)), 13);
     return r;
   case 0x29848:
-    if (!h_jump_in(g, x, y, 0x300, 0x1000))
+    if (!h_jump_in(g, x, y, ROAD, 0x1000))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(y + 0x1000) * (uint32_t)(0x300 - x)), 13);
+    r.h = asr((int32_t)((uint32_t)(y + 0x1000) * (uint32_t)(ROAD - x)), 13);
     return r;
   case 0x298B8:
-    if (!h_jump_in(g, x, y, 0x1000, 0x300))
+    if (!h_jump_in(g, x, y, 0x1000, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = asr((int32_t)((uint32_t)(0x1000 - x) * (uint32_t)(y + 0x300)), 13);
+    r.h = asr((int32_t)((uint32_t)(0x1000 - x) * (uint32_t)(y + ROAD)), 13);
     return r;
   case 0x2A390:
-    if (!h_jump_in(g, x, y, 0x800, 0x300))
+    if (!h_jump_in(g, x, y, 0x800, ROAD))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = 0x300 - y;
+    r.h = ROAD - y;
     return r;
   case 0x2A408:
-    if (!h_jump_in(g, x, y, 0x300, 0x800))
+    if (!h_jump_in(g, x, y, ROAD, 0x800))
       return r;
     r.type = SURF_BANK_EDGE;
-    r.h = 0x300 - x;
+    r.h = ROAD - x;
     return r;
   case 0x29A2C:
-    if (iabs(x) > 0x300 || iabs(y) > 0x400)
+    if (iabs(x) > ROAD || iabs(y) > 0x400)
       return r;
     r.type = SURF_BUMP;
     r.h = asr(0x400 - iabs(y), 2);
     return r;
   case 0x2B0E0:
-    if (x > 0x400 || x < -0x400 || y > 0x300 || y < -0x300)
+    if (x > 0x400 || x < -0x400 || y > ROAD || y < -ROAD)
       return r;
-    return h_mound(x + 0x400, y + 0x300);
+    return h_mound(x + 0x400, y + ROAD);
   case 0x2B12C:
-    if (x > 0x400 || x < -0x400 || y > 0x300 || y < -0x300)
+    if (x > 0x400 || x < -0x400 || y > ROAD || y < -ROAD)
       return r;
-    return h_mound(iabs(x - 0x400), iabs(y - 0x300));
+    return h_mound(iabs(x - 0x400), iabs(y - ROAD));
   case 0x2B308:   /* a platform at &2000 with chamfered ends */
     if (x > 0x1000 || x < -0x1000 || y > 0x1000 || y < -0x1000 || rd32(g, PROBE_Z) < 0x1C00)
       return r;
@@ -610,7 +616,7 @@ static struct hit handler(struct sr *g,
     return y <= 0 ? h_rows(g, x, y, 0x3EC7C, -0x18, 4, -0x18, 0, 0x800, 1, 0, SURF_LOOP_TOP, 0xC00)
            : h_rows(g, x, y, 0x3EC04, -0x18, 4, -0x18, -0x200, 0x800, 0, 1, SURF_LOOP_TOP, 0xC00);
   case 0x2B230:   /* rows at &42860 */
-    if (x > 0x300 || x < -0x300 || y > 0x2800 || y < -0x2800)
+    if (x > ROAD || x < -ROAD || y > 0x2800 || y < -0x2800)
       return r;
     return h_rows(g, x, y, 0x42860, 0x18, 0x13, 0x18, 0, 0x600, 0, 0, SURF_ROAD, 0x800);
   case 0x29B10:
