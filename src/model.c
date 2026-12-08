@@ -80,7 +80,7 @@ static void project(struct sr *g,
     if (d >= 0x400)
       sh = 11;
   }
-  else if (d < PTAB_END || g->far <= 1)
+  else if (d < PTAB_END || g->far_scale <= 1)
   {
     q = rd32(g, PTAB + (uint32_t)((asr(d - 0x2800, 5) & ~3) + 0x5000));
     sh = 14;
@@ -633,7 +633,7 @@ void model_draw(struct sr *g, uint32_t e)
   /* Port option: the faces' distance thresholds limit what is drawn more
    * than the radius does, so a longer draw distance scales them too.
    */
-  wr32(g, M_DIST, g->far > 1 ? dist / g->far : dist);
+  wr32(g, M_DIST, g->far_scale > 1 ? dist / g->far_scale : dist);
   type = rd32(g, e + 0xC);
   wr32(g, M_TYPE, type);
   h = (uint32_t)rd32(g, MODELS + (uint32_t)type * 4);
@@ -685,7 +685,7 @@ void model_draw(struct sr *g, uint32_t e)
 
 /* The list has no bound in the original: past 200 nodes (&960 bytes) it
  * overwrites world_probe's literals at &23B98. A longer draw distance
- * (g->far) can sort more than that, so nodes from there on go to
+ * (g->far_scale) can sort more than that, so nodes from there on go to
  * g->sort_spill instead. Words are addressed by their offset in the list.
  */
 #define SORT_ROOM 0x960
@@ -944,8 +944,8 @@ void model_scene(struct sr *g,
     {
       sh = rd32(g, M_VIEW) & 0xFF;
       rad -= asr(rad, sh > 31 ? 31 : sh);
-      if (g->far > 1)
-        rad *= g->far;   /* port option: a longer draw distance */
+      if (g->far_scale > 1)
+        rad *= g->far_scale;   /* port option: a longer draw distance */
       sl = rd32(g, hd + MODEL_FAR);
       x -= camx;
       wr32(g, S_RAW, x);
