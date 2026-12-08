@@ -324,7 +324,9 @@ instead, fixing the pattern to the window's rows.
 A polygon row from x to x + w fills w + 1 pixels, except that w = 0 fills none.
 A face under two pixels wide, such as a distant checkpoint pole, so flickers
 between nothing and two pixels as its projected edges round. The port's
-`SR_THIN` (on unless 0) fills one pixel for such rows.
+`SR_THIN` (on unless 0) fills one pixel for such rows, except at the window's
+sides: a face off the screen has both edges clamped there, so every row has
+w = 0.
 
 `&C6B0` (R0 = points, R1 = colour, R2 = count 2–8) moves the points by half the
 window in place, copies the first point after the last, walks each edge into
