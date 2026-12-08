@@ -393,12 +393,20 @@ static int back_face(struct sr *g, uint32_t p)
   int32_t ay;
   int32_t bx;
   int32_t by;
+  int32_t cross;
 
   ax = rd32(g, p + 8) - rd32(g, p);
   ay = rd32(g, p + 12) - rd32(g, p + 4);
   bx = rd32(g, p + 16) - rd32(g, p + 8);
   by = rd32(g, p + 20) - rd32(g, p + 12);
-  return (int32_t)((uint32_t)ax * (uint32_t)by - (uint32_t)bx * (uint32_t)ay) < 0;
+  cross = (int32_t)((uint32_t)ax * (uint32_t)by - (uint32_t)bx * (uint32_t)ay);
+  /* Port option: with a longer draw distance (g->far_scale) models are drawn
+   * small enough for faces to project to zero area. The original draws those
+   * as lines, back faces included, so cull them too.
+   */
+  if (g->far_scale > 1)
+    return cross <= 0;
+  return cross < 0;
 }
 
 static int culls(struct sr *g)
