@@ -90,10 +90,20 @@ endif()
 
 enable_testing()
 
-foreach(t unpack sound game)
+foreach(t unpack sound game rate)
   add_executable(test_${t} tests/test_${t}.c)
   target_link_libraries(test_${t} PRIVATE sr)
   add_test(NAME ${t} COMMAND test_${t} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endforeach()
+
+# Every racing track raced by its computer cars, at 10 and 60 Hz: needs the
+# game files in orig/, and skips without them.
+add_executable(test_tracks tests/test_tracks.c)
+target_link_libraries(test_tracks PRIVATE sr)
+foreach(hz 10 60)
+  add_test(NAME tracks${hz} COMMAND test_tracks orig/SR2000-1998 ${hz}
+           WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(tracks${hz} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 
 add_executable(test_replay EXCLUDE_FROM_ALL tests/test_replay.c)
@@ -106,6 +116,7 @@ if(UNIX)
     COMMAND ${PY} -I tools/difftest.py orig/SR2000-1998
             start tracks music fuzz browse map
     COMMAND $<TARGET_FILE:test_replay> orig/SR2000-1998
+    COMMAND $<TARGET_FILE:test_replay> orig/SR2000-1998 60
     DEPENDS srmodule test_replay
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     USES_TERMINAL

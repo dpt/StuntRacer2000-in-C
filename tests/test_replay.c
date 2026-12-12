@@ -4,7 +4,7 @@
  * league 1 with scripted controls, then its replay and the replay rewound
  * must put every car in the same place on every frame; so must the race
  * saved as a video and loaded back with its track. Needs the game files:
- * test_replay GAMEDIR.
+ * test_replay GAMEDIR [HZ], HZ the race's rate (10 if not given).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,12 +64,16 @@ int main(int argc, char **argv)
   char     path[1024];
 
   g = sr_new();
-  live = malloc(FRAMES * sizeof *live);
-  if (g == NULL || live == NULL)
+  if (g == NULL)
     return 1;
-  if (argc != 2 || load_race(g, argv[1], 1, 1, 1) != 0)
+  if (argc == 3)
+    g->hz = atoi(argv[2]);
+  live = malloc(FRAMES * (size_t)g->hz / ORIG_HZ * sizeof *live);
+  if (live == NULL)
+    return 1;
+  if (argc < 2 || argc > 3 || load_race(g, argv[1], 1, 1, 1) != 0)
   {
-    fprintf(stderr, "usage: test_replay GAMEDIR\n");
+    fprintf(stderr, "usage: test_replay GAMEDIR [HZ]\n");
     return 1;
   }
   game_new(&d, "Test");
@@ -80,9 +84,9 @@ int main(int argc, char **argv)
   while (rd32(g, R_HAS_START) != 0 && rd32(g, R_START_SIGN) >= 0)
     race_loop(g);   /* the start sign, before the recording */
   seed = 12345;
-  for (f = 0; f < FRAMES; f++)
+  for (f = 0; f < FRAMES * g->hz / ORIG_HZ; f++)
   {
-    if (f % 25 == 0)
+    if (f % (25 * g->hz / ORIG_HZ) == 0)
     {
       seed = seed * 1103515245 + 12345;
       g->race_input[0] = 4 | (seed >> 16 & 3) | (seed >> 20 & 8);

@@ -109,6 +109,7 @@ struct sr_host
   int         league;    /* with track, a practice there, without the front end; 0 for the front end */
   int         track;
   int         shot_at;   /* the frame drawn with `save` set, after which the game stops; -1 for none */
+  int         hz;        /* race steps a second, a multiple of 10 up to 120; 0 for the original's 10 */
   int         dither;    /* 1 for a dither pattern fixed to the screen's rows, 0 for the original's per polygon */
   int         thin;      /* 1 to draw a pixel for a polygon's zero-width rows, 0 for the original's none */
   int         far_scale; /* the draw distance multiplied by this, 1 for the original's */

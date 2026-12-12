@@ -3,8 +3,9 @@
 /* !RunImage, the original's BASIC shell, around the engine: the intro, the
  * front end's screens over the pictures, the entrant browser, the sessions,
  * the wipes and the attract modes. The front-end loop runs at 50 Hz; the race
- * loop runs at 10 Hz. It runs on a host's callbacks (sr2000.h) and knows
- * nothing of the platform.
+ * loop runs at the host's rate (the original's waits for 5 vsyncs: 10 Hz).
+ * It runs on a host's callbacks (sr2000.h) and knows nothing of the
+ * platform.
  */
 #include <math.h>
 #include <stdio.h>
@@ -40,8 +41,7 @@
 #define H SR_H
 
 #define MENU_FRAME_MS 20  /* front-end frames at 50 Hz */
-#define RACE_FRAME_MS 100 /* the race loop waits for 5 vsyncs at 50 Hz */
-#define BACKDROP_FRAME_MS 100 /* track-view camera zoom at 10 Hz */
+#define ZOOM_MS 1600  /* FNk(TRUE)'s zoom, 16 steps of 100 ms as at 10 Hz */
 #define ZOOM_PITCH 3328 /* FNk (line 13230): qb% = 3, FNH's fast machine (else 2560) */
 #define NO_TUNE -2
 #define PIC1_MS 5000    /* Intro/Pic1 shows while runimage loads the game */
@@ -90,13 +90,15 @@ struct browse
 /* FNk(TRUE) (lines 13170-13260): the view behind a screen such as Track
  * information. Car 0 is the camera, turned to 180 * 16 on the grid, and it
  * zooms in over 17 frames, its distance (w%!240) from 3 + 16 * 16 to 3 and
- * its height (w%!60) from 200 + 16 * 16 to 200.
+ * its height (w%!60) from 200 + 16 * 16 to 200. The port moves it each
+ * frame by the time gone, at the pace of the original's 10 Hz.
  */
 struct backdrop
 {
-  int on;
-  int step;   /* on%: 16 down to 0, then -1 */
-  int still;  /* FNk(FALSE): one frame, no zoom or its sounds */
+  int      on;
+  int      step;   /* on%: 16 down to 0, then -1 */
+  int      still;  /* FNk(FALSE): one frame, no zoom or its sounds */
+  uint32_t at;     /* the time of the zoom's first frame, or 0 */
 };
 
 /* The shell's state, apart from the game's. */
@@ -1169,22 +1171,24 @@ static void shimmer(uint8_t *menu, int n)
 
 /* PROCmb's loop, after each frame of the attract mode: the next camera
  * every 32 frames, the replay from the start again at its end. Returns 0
- * after 2000 frames.
+ * after 2000 frames. Both are 10 Hz frames, scaled to race steps.
  */
 static int attract_step(struct runimage *p)
 {
   struct sr *g;
+  int32_t  n;
+  int32_t  slot;
   uint32_t car;
   int32_t  v;
-  int32_t  slot;
 
   g = p->g;
+  n = rate_frames(g, 32);
   /* every 32 frames the next camera (0, 2 or 3) for player 1, or in
    * a two-player replay alternately for player 2
    */
-  if ((p->attract_frames & 31) == 31)
+  if (p->attract_frames % n == n - 1)
   {
-    slot = (p->attract_frames & 32) == 32 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
+    slot = (p->attract_frames / n & 1) == 1 || rd32(g, D_PLAYERS) == 1 ? rd32(g, D_SLOT1) : rd32(g, D_SLOT2);
     car = (uint32_t)rd32(g, R_CARS + (uint32_t)slot * 4);
     v = (rd32(g, car + CAR_VIEW) + 1) % 4;
     wr32(g, car + CAR_VIEW, v == 1 ? 2 : v);
@@ -1196,7 +1200,7 @@ static int attract_step(struct runimage *p)
     race_rewind(g);
     wr32(g, R_FROZEN, 0);
   }
-  return p->attract_frames <= 2000;
+  return p->attract_frames <= rate_frames(g, 2000);
 }
 
 /* The car sounds, then race_start. */
@@ -1320,6 +1324,7 @@ static void backdrop_begin(struct runimage *p)
   wr32(g, grid_car(g, 0) + 0x38, 180 * 16);
   p->backdrop.step = p->f.fast ? 0 : 16; /* ma% = 1: nn% = 0, one frame */
   p->backdrop.still = 0;
+  p->backdrop.at = 0;
   p->backdrop.on = 1;
 }
 
@@ -1346,12 +1351,30 @@ static void suspend(struct runimage *p, int renamed)
 static void backdrop_frame(struct runimage *p)
 {
   struct sr *g;
+  int32_t    pos;
+  int32_t    gone;
   uint32_t   cam;
 
   g = p->g;
+  /* on% * 16 from 256 down to 0 by the time gone, not a step a frame */
+  pos = p->backdrop.step << 4;
+  if (p->backdrop.step > 0)
+  {
+    if (p->backdrop.at == 0)
+      p->backdrop.at = ticks(p) | 1;
+    gone = (int32_t)(ticks(p) - p->backdrop.at);
+    if (gone < 0)
+      gone = 0;   /* `at` is odd, so it can be a millisecond ahead */
+    /* w%!60 is a sine table offset (player_input), so a multiple of 4 */
+    pos = (256 - gone * 256 / ZOOM_MS) & ~3;
+    if (pos < 0)
+      pos = 0;
+    /* the step after the decrement below: above 0 until pos is 0 */
+    p->backdrop.step = pos > 0 ? ((pos + 15) >> 4) + 1 : 0;
+  }
   cam = grid_car(g, 0);
-  wr32(g, cam + CAR_ZOOM, 3 + p->backdrop.step * 16);
-  wr32(g, cam + CAR_CAM + 4, 200 + (p->backdrop.step << 4));
+  wr32(g, cam + CAR_ZOOM, 3 + pos);
+  wr32(g, cam + CAR_CAM + 4, 200 + pos);
   race_view(g, cam);
   if (p->backdrop.step-- == 0 && !p->f.fast && !p->backdrop.still)
     click(p, "Finished", -15, 5376);
@@ -1673,6 +1696,7 @@ static int run(struct runimage *p)
   int                   zoom;       /* FNk's zoom, without the panel */
   int                   quit;
   uint32_t              next;
+  uint32_t              race_ms;  /* 1000 ms a second over the race steps: the remainder */
   struct sr_event       ev;
   int                   shot_at;
   int                   frame;
@@ -1746,6 +1770,7 @@ static int run(struct runimage *p)
   story_at = 0;
   quit = 0;
   next = ticks(p);
+  race_ms = 0;
   idle = next;
   shown = -1;
   shown_at = next;
@@ -2165,7 +2190,7 @@ static int run(struct runimage *p)
         {
           scroll_at = idle;
         }
-        else if (fnm == 1 && f->recorded && rd32(g, D_FRAMES) >= 300)
+        else if (fnm == 1 && f->recorded && rd32(g, D_FRAMES) >= rate_frames(g, 300))
         {
           game_attract(g);
           p->attract_frames = 0;
@@ -2235,7 +2260,7 @@ static int run(struct runimage *p)
       }
       /* &6FE30: below state 10 the first frame stands 1.5 s on the grid */
       if (grid < 0)
-        grid = rd32(g, R_STATE) < 10 ? 15 : 0;
+        grid = rd32(g, R_STATE) < 10 ? rate_frames(g, 15) : 0;
       else
         grid--;
       present(p, frame == shot_at, NULL, NULL);
@@ -2248,7 +2273,9 @@ static int run(struct runimage *p)
       if (attract && !attract_step(p))
         attract = racing = replaying = 0;
       unlock(p);
-      present(p, frame == shot_at, NULL, NULL);
+      /* a step behind (VSync slower than the race): race on, show later */
+      if ((int32_t)(ticks(p) - next) < 1000 / g->hz || frame == shot_at)
+        present(p, frame == shot_at, NULL, NULL);
       if (!k)
       {
         racing = 0;
@@ -2386,16 +2413,20 @@ static int run(struct runimage *p)
     if (frame++ == shot_at)
       quit = 1;
     if (racing)
-      next += RACE_FRAME_MS;
-    else if (p->backdrop.on && p->backdrop.step >= 0 && !f->fast && !p->backdrop.still)
-      next += BACKDROP_FRAME_MS;
+    {
+      race_ms += 1000;
+      next += race_ms / (uint32_t)g->hz;
+      race_ms %= (uint32_t)g->hz;
+    }
     else
+    {
       next += MENU_FRAME_MS;
+    }
     now = ticks(p);
     if ((int32_t)(next - now) > 0)
       delay(p, next - now);
-    else
-      next = now;
+    else if (!racing || (int32_t)(now - next) > 250)
+      next = now;   /* racing, catch up unless far behind */
   }
   return 0;
 }
@@ -2410,6 +2441,7 @@ int sr_run(struct sr *g, const struct sr_host *h)
     return 1;
   p->g = g;
   p->h = h;
+  g->hz = h->hz <= ORIG_HZ ? ORIG_HZ : h->hz >= MAX_HZ ? MAX_HZ : (h->hz + 5) / ORIG_HZ * ORIG_HZ;
   g->dither = h->dither != 0;
   g->thin = h->thin != 0;
   g->far_scale = h->far_scale;

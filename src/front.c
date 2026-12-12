@@ -2905,7 +2905,7 @@ void front_video(struct sr *g, uint8_t *px, const char *date)
   }
   snprintf(s, sizeof s, "(Series %d)", (int)rd32(g, D_SERIES));
   centred(g, px, 640, 512 - 190, YELLOW, s);
-  n = rd32(g, D_FRAMES);  /* FNn(!sd%), line 9940: tenths, hours only if any */
+  n = rate_step(g, rd32(g, D_FRAMES));  /* FNn(!sd%), line 9940: tenths, hours only if any */
   hours[0] = '\0';
   if (n / 36000 > 0)
     snprintf(hours, sizeof hours, "%d:", (int)(n / 36000));

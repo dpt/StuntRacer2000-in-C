@@ -9,6 +9,7 @@
 #include <string.h>
 #include "addr.h"
 #include "mem.h"
+#include "race.h"
 #include "unpack.h"
 
 
@@ -232,6 +233,7 @@ int load_race(struct sr  *g,
    */
   if (league != 9)
     renamed |= rd32(g, D_SERIES) != series || rd32(g, D_LEAGUE) != league || rd32(g, D_TRACK) != track;
+  race_rescale(g);  /* the computer cars' streams, 10 Hz, to the race's rate */
 
   /* FNi: the track's settings from its trailer */
   wr32(g, S_COUNT_START, rd32(g, TRAILER));   /* objects before the cars' */

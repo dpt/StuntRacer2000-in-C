@@ -5,6 +5,7 @@
  * labels after ARM addresses. Globals of the original live in its literal
  * pools and are kept there (see mem.h).
  */
+#include <stddef.h>
 #include "car.h"
 #include "fixmath.h"
 #include "mem.h"
@@ -334,7 +335,7 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
     sb = F(CAR_VIEW);
     if (sb == 0)
       return;
-    if (sb != 3)
+    if (sb != 3 && g->tick)   /* zoom and orbit at the original's 10 Hz */
     {
       if (g->key_state[lr != 2 ? IKEY_F4 : IKEY_F12])
       {
@@ -386,10 +387,11 @@ static void player_input(struct sr *g, uint32_t car, int32_t lr)
     sb -= CAR_TURN;
   sb = asr(sb, 10) & ~3;
   sl = F(CAR_CAM_PITCH);
-  if (sb > sl + 0x80)
-    sb = sl + 0x80;
-  if (sb < sl - 0x80)
-    sb = sl - 0x80;
+  r5 = rate_step(g, 0x80) & ~3; /* slew a step, kept a table offset */
+  if (sb > sl + r5)
+    sb = sl + r5;
+  if (sb < sl - r5)
+    sb = sl - r5;
   S(CAR_CAM_PITCH, sb);
   r4 += sb;
   if (r4 < 0)
@@ -415,19 +417,21 @@ static int32_t rev_power(int32_t lr)
   return lr < 0 ? 0 : lr;
 }
 
-/* Snap the heading to a multiple of 90 degrees when within &6000. */
-static int32_t snap(int32_t r2)
+/* Snap the heading to a multiple of 90 degrees when within w: &6000 at
+ * 10 Hz, less a step at N Hz, or a step's turn could never leave it.
+ */
+static int32_t snap(int32_t r2, int32_t w)
 {
   static const int32_t t[3] = { CAR_TURN / 4, CAR_TURN / 2, CAR_TURN * 3 / 4 };
   int32_t              fp;
   int                  i;
 
-  if (r2 < 0x6000 || r2 > CAR_TURN - 0x6000)
+  if (r2 < w || r2 > CAR_TURN - w)
     return 0;
   for (i = 0; i < 3; i++)
   {
     fp = r2 - t[i];
-    if (fp <= 0x6000 && fp > -0x6000)
+    if (fp <= w && fp > -w)
       return t[i];
   }
   /* ponytail: when r2 - &438000 == -&6000 exactly, the original falls into
@@ -449,6 +453,7 @@ static void controls(struct sr *g, uint32_t car)
   int32_t  fp;
   int32_t  lr;
   uint32_t o;
+  int32_t  d;
 
   r3 = rd32(g, G_SABOTAGE);
   if (r3 != 0 && asr(F(CAR_REVS), 6) + rd32(g, G_SABOTAGE_AT) == 0x384)
@@ -492,13 +497,18 @@ static void controls(struct sr *g, uint32_t car)
       fp = CAR_TURN - fp;
     if (fp < -CAR_TURN / 2)
       fp += CAR_TURN;
-    S(CAR_ROLL_RATE, fp);
+    /* Roll and heading rates, a frame's: each step's change summed into a
+     * rate that lets a step's worth go, not a step's change times N, as
+     * the roll from the ground's heights comes in jumps; times N, a jump
+     * as a loop passes vertical tumbled a car that left the ground.
+     */
+    S(CAR_ROLL_RATE, F(CAR_ROLL_RATE) - rate_step(g, F(CAR_ROLL_RATE)) + fp);
     fp = r2 - F(CAR_LAST_YAW);
     if (fp > CAR_TURN / 2)
       fp = CAR_TURN - fp;
     if (fp < -CAR_TURN / 2)
       fp += CAR_TURN;
-    S(CAR_YAW_RATE, fp);
+    S(CAR_YAW_RATE, F(CAR_YAW_RATE) - rate_step(g, F(CAR_YAW_RATE)) + fp);
   }
   S(CAR_LAST_ROLL, r4);
   S(CAR_LAST_YAW, r2);
@@ -513,60 +523,72 @@ static void controls(struct sr *g, uint32_t car)
   fp = 0x41000 - sb;
   if (fp < 0)
     fp = 0;
+  /* Per-frame changes come a step's worth at a time (rate_step); the
+   * integer stats CAR_GRIP, CAR_ENGINE and CAR_NITRO, and the boost timer
+   * CAR_TURBO, change only on 10 Hz ticks.
+   */
   if (F(CAR_SURFACE) != SURF_LOOP_TOP && (r1 & 2))
   {
-    r8 = r8 - asr(lr, 4) - 0x100 - asr(fp, 7);
+    r8 -= rate_step(g, asr(lr, 4) + 0x100 + asr(fp, 7));
     if (r8 >= 0)
       r8 = 0;
-    S(CAR_GRIP, F(CAR_GRIP) - 3);
+    if (g->tick)
+      S(CAR_GRIP, F(CAR_GRIP) - 3);
   }
   ip = F(CAR_SURFACE) != SURF_LOOP_TOP ? 1 : 2;
   if (r1 & ip)
   {
-    r8 = r8 + asr(lr, 4) + 0x100 + asr(fp, 7);
+    r8 += rate_step(g, asr(lr, 4) + 0x100 + asr(fp, 7));
     if (r8 < 0)
       r8 = 0;
-    S(CAR_GRIP, F(CAR_GRIP) - 3);
+    if (g->tick)
+      S(CAR_GRIP, F(CAR_GRIP) - 3);
   }
   if (F(CAR_GEARS + 12) == 0x2000000)
   {
-    sb -= asr(sb, 2);
+    sb -= rate_decay(g, sb, 2);
     goto L5BE18;
   }
-  if (r1 & 4)     /* accelerate */
+  if (r1 & 4)     /* accelerate; the original adds &1800, then takes it off */
   {
-    sb += 0x1800;
-    if (sb >= 0)
+    if (sb + 0x1800 >= 0)
     {
       lr = F(CAR_ENGINE) - 2;
-      S(CAR_ENGINE, lr);
+      if (g->tick)
+        S(CAR_ENGINE, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(CAR_REVS));
+      d = 0;
       if (r1 & 0x10)
       {
         ip = F(CAR_NITRO) + (F(CAR_FREE) == 0 ? 4 : 3);
-        S(CAR_NITRO, ip > NITRO_FULL ? NITRO_FULL : ip);
+        if (g->tick)
+          S(CAR_NITRO, ip > NITRO_FULL ? NITRO_FULL : ip);
         if (ip <= NITRO_FULL)
         {
-          S(CAR_ENGINE, F(CAR_ENGINE) - 3);
+          if (g->tick)
+            S(CAR_ENGINE, F(CAR_ENGINE) - 3);
           lr += 0x1000;
           lr += asr(lr, 2);
-          sb += 0x200;
+          d = 0x200;
         }
       }
       lr = asr(fp * lr, 10);
       lr = F(CAR_RATIO) * lr;
-      sb += asr(lr, 15);
-      sb -= 0x1800;
+      sb += rate_step(g, d + asr(lr, 15));
+    }
+    else
+    {
+      sb += rate_step(g, 0x1800);
     }
   }
-  if (r1 & 8)     /* &5BD48: brake */
+  if (r1 & 8)     /* &5BD48: brake, with the same &1800 */
   {
-    sb -= 0x1800;
-    if (sb < 0)
+    if (sb - 0x1800 < 0)
     {
       lr = F(CAR_ENGINE) - 2;
-      S(CAR_ENGINE, lr);
+      if (g->tick)
+        S(CAR_ENGINE, lr);
       fp = asr(lr * 0x600, 15);
       lr = rev_power(F(CAR_REVS));
       if (r1 & 0x10)
@@ -574,16 +596,22 @@ static void controls(struct sr *g, uint32_t car)
         ip = F(CAR_NITRO) + 4;
         if (ip <= NITRO_FULL)
         {
-          S(CAR_NITRO, ip);
-          S(CAR_ENGINE, F(CAR_ENGINE) - 2);
+          if (g->tick)
+          {
+            S(CAR_NITRO, ip);
+            S(CAR_ENGINE, F(CAR_ENGINE) - 2);
+          }
           lr += 0x2000;
           lr += asr(lr, 1);
         }
       }
       lr = fp * lr;
       fp += asr(lr, 13);
-      sb -= asr(fp, 3);
-      sb += 0x1800;
+      sb -= rate_step(g, asr(fp, 3));
+    }
+    else
+    {
+      sb -= rate_step(g, 0x1800);
     }
   }
   if ((r1 & 0x20) && F(CAR_TURBO) == 0x40)
@@ -591,14 +619,17 @@ static void controls(struct sr *g, uint32_t car)
   ip = F(CAR_TURBO);
   if (ip != 0 && ip <= 0x3F)
   {
-    S(CAR_TURBO, ip - 1);
-    S(CAR_ENGINE, F(CAR_ENGINE) - 0x1E);
-    sb += sb >= 0 ? 0x1800 : -0x1400;
+    if (g->tick)
+    {
+      S(CAR_TURBO, ip - 1);
+      S(CAR_ENGINE, F(CAR_ENGINE) - 0x1E);
+    }
+    sb += rate_step(g, sb >= 0 ? 0x1800 : -0x1400);
   }
 
 L5BE18:
   S(CAR_INPUT, 0);
-  fp = shl(sb - sl, 3);
+  fp = shl(rate_frame(g, sb - sl), 3);  /* acceleration over a frame */
   if (fp > 0x20000)
     fp = 0x20000;
   if (fp < -0x20000)
@@ -607,28 +638,26 @@ L5BE18:
   if (F(CAR_AIR) != 1)
   {
     sb = asr(sb + sl, 1);
-    sb -= asr(sb, 6);
+    sb -= rate_decay(g, sb, 6);
     sl = sb;
   }
-  sb -= asr(sb, 7);
+  sb -= rate_decay(g, sb, 7);
   if (F(CAR_SURFACE) == SURF_GATE_X2)
-    sb += sb >= 0 ? 0x2800 : -0x2800;
+    sb += rate_step(g, sb >= 0 ? 0x2800 : -0x2800);
   if (sb >= 0xA000 && F(CAR_SURFACE) == SURF_GATE_HALF)
-    sb -= 0x2800;
+    sb -= rate_step(g, 0x2800);
   S(CAR_LEAN, asr(r8, 2) * asr(sb, 2));
   if (r8 > 0)
-    r8 -= 0xF6;
+    r8 -= rate_step(g, 0xF6);
   else if (r8 < 0)
-    r8 += 0xF6;
-  if (iabs(r8) < 0x200)
+    r8 += rate_step(g, 0xF6);
+  if (iabs(r8) < rate_step(g, 0x200)) /* the dead zone is against a step's steering */
     r8 = 0;
-  r8 -= asr(r8, 4);
+  r8 -= rate_decay(g, r8, 4);
   lr = r8 * asr(sb, 8);
-  r2 += asr(lr, 5);
-  r2 += asr(lr, 6);
-  r2 = wrap(r2 + asr(F(CAR_SLIDE), 4));
+  r2 = wrap(r2 + rate_step(g, asr(lr, 5) + asr(lr, 6) + asr(F(CAR_SLIDE), 4)));
   if (r8 <= 0x1000 && r8 >= -0x1000)
-    r2 = snap(r2);
+    r2 = snap(r2, rate_step(g, 0x6000));
   S(CAR_YAW, r2);    /* &5BF70 */
   S(CAR_PITCH, r3);
   S(CAR_ROLL, r4);
@@ -636,12 +665,15 @@ L5BE18:
   S(CAR_SPEED, sb);
   S(CAR_SPEED2, sl);
   fp = F(CAR_BUMPED) - 1;
-  if (fp >= 0)
+  if (fp >= 0 && g->tick)
     S(CAR_BUMPED, fp);
   wr32(g, G_LOOP, -1);
   fp = F(CAR_SURFACE);
   if ((fp == SURF_LOOP || fp == SURF_LOOP_TOP) && F(CAR_AIR) != 1)
   {
+    /* Near vertical: a frame's window at any rate, as the pitch comes from
+     * the ground's heights in jumps wider than a step's window would be.
+     */
     sb = shl(iabs(sb), 2);
     if (iabs(r3 - CAR_TURN / 4) < sb || iabs(r3 - CAR_TURN * 3 / 4) <= sb)
       wr32(g, G_LOOP, 7);
@@ -754,6 +786,57 @@ L5C3EC:
       wr32(g, P_LEFT + (uint32_t)i * 8 + 4, asr(rd32(g, P_LEFT + (uint32_t)i * 8 + 4), k));
 }
 
+/* ----- grip at N Hz ----- */
+
+/* The grip test asks how far the velocity must change in a frame: at 10 Hz
+ * the new velocity (x, y) less last frame's (lx, ly). At N Hz that is the
+ * change in the target velocity over a step, scaled to a frame, plus what
+ * the last step left unmet, which a shorter step does not shrink. g->grip
+ * keeps each car's last target, the velocity its step ended with and
+ * whether the grip test ran in it; without them there is no history.
+ */
+/* The car record's number, below CAR_COUNT (the last is the camera), or CAR_COUNT or more for none. */
+static uint32_t record(uint32_t car)
+{
+  return (car - CAR_RECORDS) / CAR_SIZE;
+}
+
+static struct grip *grip_of(struct sr *g, uint32_t car)
+{
+  uint32_t i;
+
+  i = record(car);
+  return i < CAR_COUNT ? &g->grip[i] : NULL;
+}
+
+static int32_t grip_change(struct sr *g,
+                           uint32_t   car,
+                           int32_t    x,
+                           int32_t    y,
+                           int32_t    lx,
+                           int32_t    ly)
+{
+  struct grip  none;
+  struct grip *k;
+  int32_t dx;
+  int32_t dy;
+
+  k = grip_of(g, car);
+  if (k == NULL)
+    k = &none;
+  if (k == &none || k->ran != 1 || k->vx != lx || k->vy != ly)
+  {
+    k->tx = lx;
+    k->ty = ly;
+  }
+  dx = iabs(rate_frame(g, x - k->tx) + k->tx - lx);
+  dy = iabs(rate_frame(g, y - k->ty) + k->ty - ly);
+  k->tx = x;
+  k->ty = y;
+  k->ran = 2;
+  return dx > dy ? dx : dy;
+}
+
 /* &5BFE0..&5C818: move the car, in 1 or 8 substeps. */
 static void move(struct sr *g, uint32_t car)
 {
@@ -785,14 +868,23 @@ static void move(struct sr *g, uint32_t car)
       r5 = m12(sb, sin_at(g, (uint32_t)r2));
       r6 = sb * sin_at(g, (uint32_t)r3);
       r7 = cos_at(g, (uint32_t)r3);
-      S(CAR_VX, r7 * r4);
-      S(CAR_VY, r7 * r5);
+      r4 *= r7;
+      r5 *= r7;
+      if (g->hz != ORIG_HZ)  /* finer: a step's change is less than the original's rounding */
+      {
+        sl = F(CAR_SPEED);
+        r4 = (int32_t)((int64_t)sl * cos_at(g, (uint32_t)r2) * r7 >> 21);
+        r5 = (int32_t)((int64_t)sl * sin_at(g, (uint32_t)r2) * r7 >> 21);
+        r6 = (int32_t)((int64_t)sl * sin_at(g, (uint32_t)r3) >> 9);
+      }
+      S(CAR_VX, r4);
+      S(CAR_VY, r5);
       S(CAR_VZ, r6);
       goto L5C140;
     }
     if (rd32(g, G_LOOP) < 0)   /* &5C0AC: airborne tumble */
     {
-      r2 = rd32(g, G_TYPE) == TERRAIN_LUNAR ? 0x2800 : 0xA000;
+      r2 = rate_step(g, rd32(g, G_TYPE) == TERRAIN_LUNAR ? 0x2800 : 0xA000);
       r1 = F(CAR_PITCH);
       if (r1 > CAR_TURN / 4)
         r2 = -r2;
@@ -806,18 +898,18 @@ static void move(struct sr *g, uint32_t car)
         S(CAR_ROLL_RATE, 0);
       }
       S(CAR_YAW_RATE, r2);
-      S(CAR_ROLL, wrap(F(CAR_ROLL) + F(CAR_ROLL_RATE)));
-      S(CAR_YAW, wrap(F(CAR_YAW) + F(CAR_YAW_RATE)));
+      S(CAR_ROLL, wrap(F(CAR_ROLL) + rate_step(g, F(CAR_ROLL_RATE))));
+      S(CAR_YAW, wrap(F(CAR_YAW) + rate_step(g, F(CAR_YAW_RATE))));
     }
 L5C140:
     if (F(CAR_MODEL) == PARKED_MODEL || rd32(g, G_LOOP) >= 0)
       goto L5C36C;
     S(CAR_SKID, 0);
     lr = F(CAR_SQUASH);
-    lr -= asr(lr, 2);
+    lr -= rate_decay(g, lr, 2);
     S(CAR_SQUASH, lr);
     r7 = F(CAR_SLIDE);
-    S(CAR_SLIDE, r7 - asr(r7, 2));
+    S(CAR_SLIDE, r7 - rate_decay(g, r7, 2));
     if (F(CAR_AIR) > 0)
       goto L5C36C;
     /* Grip: blend the velocity towards the last frame's when sliding. */
@@ -829,6 +921,8 @@ L5C140:
     r7 = iabs(r3 - r5);
     if (r7 > r6)
       r6 = r7;
+    if (g->hz != ORIG_HZ)
+      r6 = grip_change(g, car, r2, r3, r4, r5);
     r8 = asr(0x20000 - iabs(F(CAR_ACCEL)), 8);
     sl = F(CAR_GRIP);
     r7 = asr(r8 * sl, 9) + shl(sl, 2);
@@ -857,15 +951,24 @@ L5C140:
     r6 = r8 + asr(r6, 5);
     if (r6 > 0x20000)
       r6 = 0x20000;
-    r8 = 0x20000 - r6;
     wr32(g, A_5CF48, r6);
     sl = r6 - 0x15400;
     if (sl < 0)
       sl = 0;
+    ip = rate_blend(g, r6, 0x20000); /* last frame's share, kept a step */
+    if (g->hz != ORIG_HZ)  /* weights in 1/256s lose ~1/256 a blend: too much every step */
+    {
+      r4 = (int32_t)(((int64_t)(0x20000 - ip) * r2 + (int64_t)ip * r4) >> 17);
+      r5 = (int32_t)(((int64_t)(0x20000 - ip) * r3 + (int64_t)ip * r5) >> 17);
+    }
+    else
+    {
+      r8 = asr(0x20000 - ip, 9);
+      ip = asr(ip, 9);
+      r4 = asr(r8 * r2 + ip * r4, 8);
+      r5 = asr(r8 * r3 + ip * r5, 8);
+    }
     r6 = asr(r6, 9);
-    r8 = asr(r8, 9);
-    r4 = asr(r8 * r2 + r6 * r4, 8);
-    r5 = asr(r8 * r3 + r6 * r5, 8);
     S(CAR_VX, r4);
     S(CAR_VY, r5);
     r7 = shl(r6, 4) - 0xA00;
@@ -884,7 +987,7 @@ L5C140:
     if (fp < -0x200000)
       fp = -0x200001;
     wr32(g, A_5CF4C, fp);
-    S(CAR_SLIDE, F(CAR_SLIDE) + fp);
+    S(CAR_SLIDE, F(CAR_SLIDE) + rate_step(g, fp));
     if (F(CAR_PITCH) == 0)
     {
       r1 = car_angle(g, asr(r5, 4), asr(r4, 4), 0x5C2F4);
@@ -900,8 +1003,8 @@ L5C140:
         r2 = -r2;
       }
       r4 = F(CAR_SPEED);
-      r4 -= asr(r3 * asr(r4 - r2, 4), 10);
-      r4 -= asr(r4, 6);
+      r4 -= rate_step(g, asr(r3 * asr(r4 - r2, 4), 10));
+      r4 -= rate_decay(g, r4, 6);
       S(CAR_SPEED, r4);
     }
 L5C36C:
@@ -913,22 +1016,22 @@ L5C36C:
     r7 = r5 - asr(r5, 2);
     if (rd32(g, G_LOOP) < 0)
     {
-      r1 -= r7;
-      r2 += r6;
-      r4 -= asr(r4, 8);
-      r5 -= asr(r5, 8);
+      r1 -= rate_step(g, r7);
+      r2 += rate_step(g, r6);
+      r4 -= rate_decay(g, r4, 8);
+      r5 -= rate_decay(g, r5, 8);
     }
     else
     {
-      r1 -= asr(r7, 3);
-      r2 += asr(r6, 3);
-      r4 -= asr(r4, 11);
-      r5 -= asr(r5, 11);
+      r1 -= rate_step(g, asr(r7, 3));
+      r2 += rate_step(g, asr(r6, 3));
+      r4 -= rate_decay(g, r4, 11);
+      r5 -= rate_decay(g, r5, 11);
     }
     if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
     {
-      r4 -= asr(r4, 7);
-      r5 -= asr(r5, 7);
+      r4 -= rate_decay(g, r4, 7);
+      r5 -= rate_decay(g, r5, 7);
     }
     S(CAR_VX, r4);
     S(CAR_VY, r5);
@@ -942,7 +1045,7 @@ L5C36C:
     t = rd32(g, P_CENTRE);
     S(CAR_SURFACE, t);
     r6 = F(CAR_VZ);
-    r3 = F(CAR_Z) + (r6 - asr(r6, 2));
+    r3 = F(CAR_Z) + rate_step(g, r6 - asr(r6, 2));
     r7 = shl(-rd32(g, P_CENTRE + 4), 10);
     if (t != SURF_LOOP_TOP)
     {
@@ -953,6 +1056,7 @@ L5C36C:
       lr = rd32(g, G_TYPE) == TERRAIN_LUNAR ? 0x4000 : 0x10000;
       if (F(CAR_AIR) >= 1 && is_jump(F(CAR_SURFACE)))
         lr += asr(lr, 1);
+      lr = rate_step(g, lr);  /* gravity */
       if (r3 >= r8)
       {
         S(CAR_SINK, r7 - r3);
@@ -980,7 +1084,7 @@ L5C36C:
       if (r3 <= r8)
         r3 = r7;
       else
-        r6 += 0x10000;
+        r6 += rate_step(g, 0x10000);
       S(CAR_Z, r3);
       S(CAR_VZ, r6);
       if (r3 == r7)
@@ -1002,7 +1106,7 @@ L5C7B0:
       r1 -= asr(r1, 2);
       r3 = asr(r1 * 0x51, 10);
       r3 = cos_at(g, idx(F(CAR_YAW))) * r3;
-      S(CAR_X, F(CAR_X) + asr(r3, rd32(g, G_LOOP) < 0 ? 12 : 15));
+      S(CAR_X, F(CAR_X) + rate_step(g, asr(r3, rd32(g, G_LOOP) < 0 ? 12 : 15)));
     }
     r2 = rd32(g, G_LOOP) - 1;  /* &5C80C */
     if (r2 < 0)
@@ -1064,11 +1168,11 @@ static void collide(struct sr *g, uint32_t car)
   if (F(CAR_GEARS + 12) == 0x2000000)
     S(CAR_WRECK, 0);
   sb = F(CAR_WRECK);
-  if (sb != 0)
+  if (sb != 0 && g->tick) /* the wreck counter counts 10 Hz frames */
     crash(g, car, sb);
   r4 = F(CAR_SURFACE);   /* &5C868 */
   lr = (r4 == SURF_BANK_EDGE || r4 == SURF_BANK || r4 == SURF_JUMP - 1) ? 0x40000 : 0x100000;
-  lr += shl(iabs(F(CAR_SPEED)), 3);
+  lr += shl(rate_step(g, iabs(F(CAR_SPEED))), 3);  /* a step's travel */
   if (F(CAR_FREE) == 0 || F(CAR_SURFACE) == SURF_LIFT)
     lr = 0x200000;
   if (lr > 0x200000)
@@ -1091,8 +1195,8 @@ static void collide(struct sr *g, uint32_t car)
       goto L5CA1C;
     if (d < -0x780)
     {
-      S(CAR_X, F(CAR_X) - F(CAR_VY));
-      S(CAR_Y, F(CAR_Y) + F(CAR_VY));
+      S(CAR_X, F(CAR_X) - rate_step(g, F(CAR_VY)));
+      S(CAR_Y, F(CAR_Y) + rate_step(g, F(CAR_VY)));
       goto L5CB34;
     }
   }
@@ -1150,14 +1254,14 @@ L5CB34:
   r1 = rd32(g, G_TYPE) == TERRAIN_COUNTRY ? 6 : 5;
   for (i = 0; i < 3; i++)
     if (rd32(g, P_LEFT + (uint32_t)i * 8) == 1)
-      r5 -= asr(r5, r1);
+      r5 -= rate_decay(g, r5, r1);
   r2 = sin_at(g, idx(F(CAR_PITCH)));
-  r5 += rd32(g, G_TYPE) == TERRAIN_LUNAR ? asr(r2, 2) : r2;
+  r5 += rate_step(g, rd32(g, G_TYPE) == TERRAIN_LUNAR ? asr(r2, 2) : r2);
   S(CAR_SPEED, r5);
   if (rd32(g, P_CENTRE) == SURF_BANK)
   {
     r2 = asr(sin_at(g, idx(F(CAR_ROLL))) * F(CAR_SPEED), 12);
-    S(CAR_YAW, F(CAR_YAW) - asr(0x2AF * r2, 10));
+    S(CAR_YAW, F(CAR_YAW) - rate_step(g, asr(0x2AF * r2, 10)));
   }
   if (F(CAR_AIR) != 0) /* &5CBFC: take-off from a ramp */
     return;
@@ -1270,7 +1374,10 @@ static void draw(struct sr *g, uint32_t car)
                  0, 0, rd32(g, A_5ACA8), F(CAR_MODEL), 0x5CE70);
 }
 
-void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
+/* &5BA60: add the car to this frame's list for car_collide, the first
+ * car of a frame starting the list afresh.
+ */
+static void listed(struct sr *g, uint32_t car)
 {
   uint32_t p;
 
@@ -1285,6 +1392,15 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
   wr32(g, p, (int32_t)(car + CAR_X));
   wr32(g, G_LIST_END, (int32_t)(p + 4));
   wr32(g, NCARS, rd32(g, NCARS) + 1);
+}
+
+void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
+{
+  struct grip *k;
+
+  if (record(car) < CAR_COUNT)
+    g->ahead[record(car)].slow = 0;
+  listed(g, car);
   wr32(g, G_CAR, (int32_t)car);
   wr32(g, G_AI, ai);
   if (ai != 1)
@@ -1301,7 +1417,101 @@ void car_update(struct sr *g, uint32_t car, int32_t ai, int32_t player)
     move(g, car);
     collide(g, car);
   }
+  k = grip_of(g, car);
+  if (k != NULL)    /* the history is good for the next step if the grip test ran */
+  {
+    k->vx = F(CAR_VX);
+    k->vy = F(CAR_VY);
+    k->ran = k->ran == 2;
+  }
   draw(g, car);
+}
+
+/* The angles and position, +&58..+&6C, change on the car's ticks; between
+ * them it is drawn moved on, so that what is drawn, the camera, the engine
+ * sounds and bumps with the players' cars all see it move smoothly. On a
+ * tick it is put back where its last tick left it, unless something else
+ * (a bump, a reset) moved it since, which holds it there.
+ */
+void car_step10(struct sr *g,
+                uint32_t   car,
+                int32_t    ai,
+                int32_t    player,
+                int32_t    k)
+{
+  struct ahead *a;
+  int     i;
+  int32_t hz;
+  int32_t d;
+  int32_t v;
+
+  if (record(car) >= CAR_COUNT)
+  {
+    car_update(g, car, ai, player);
+    return;
+  }
+  a = &g->ahead[record(car)];
+  for (i = 0; i < 6; i++)
+    if (F(CAR_YAW + 4 * i) != a->shown[i])
+      break;
+  if (i < 6 || !a->slow)
+  {
+    for (i = 0; i < 6; i++)
+    {
+      a->at[i] = F(CAR_YAW + 4 * i);
+      a->move[i] = 0;
+    }
+  }
+  if (g->tick)
+  {
+    for (i = 0; i < 6; i++)
+      S(CAR_YAW + 4 * i, a->at[i]);
+    hz = g->hz;
+    g->hz = ORIG_HZ;
+    car_update(g, car, ai, player);
+    g->hz = hz;
+    for (i = 0; i < 6; i++)
+    {
+      d = F(CAR_YAW + 4 * i) - a->at[i];
+      if (i < 3 && d > CAR_TURN / 2)
+        d -= CAR_TURN;
+      if (i < 3 && d < -CAR_TURN / 2)
+        d += CAR_TURN;
+      a->move[i] = d;
+      a->at[i] = F(CAR_YAW + 4 * i);
+      a->shown[i] = a->at[i];
+    }
+    /* ponytail: a move this far is a reset to the track, not driving; a
+     * finer test would ask the reset code
+     */
+    if (iabs(a->move[3]) > 0x400000 || iabs(a->move[4]) > 0x400000)
+      for (i = 0; i < 6; i++)
+        a->move[i] = 0;
+  }
+  else
+  {
+    for (i = 0; i < 6; i++)
+    {
+      v = a->at[i] + (int32_t)((int64_t)a->move[i] * k / (g->hz / ORIG_HZ));
+      if (i < 3)
+        v = wrap(v);
+      S(CAR_YAW + 4 * i, v);
+      a->shown[i] = v;
+    }
+    listed(g, car);
+    wr32(g, G_CAR, (int32_t)car);
+    draw(g, car);
+  }
+  a->slow = 1;
+}
+
+/* Is the car list entry (a car + &64) one of car_step10's? */
+static int slow(struct sr *g, uint32_t car)
+{
+  uint32_t i;
+
+  i = record(car);
+  return i < CAR_COUNT && g->ahead[i].slow;
 }
 
 /* &5AFFC: move the sparks and add each live one to the display list. */
@@ -1324,9 +1534,14 @@ static void particles(struct sr *g)
   int32_t  a1;
   int32_t  a2;
 
+  /* The sparks move, age and tumble on 10 Hz ticks; between them they are
+   * drawn where they are, tumbling with the random numbers they would draw.
+   */
   r2 = rd32(g, G_SKID_MUTE) - 1;
-  if (r2 >= 0)
+  if (r2 >= 0 && g->tick)
     wr32(g, G_SKID_MUTE, r2);
+  u6 = (uint32_t)rd32(g, G_SPARK_SEED);
+  u7 = (uint32_t)rd32(g, G_SPARK_SEED + 4);
   ip = SPARKS;
   for (fp = SPARK_COUNT - 1; fp >= 0; fp--, ip += SPARK_SIZE)
   {
@@ -1350,27 +1565,31 @@ static void particles(struct sr *g)
       r2 = 8;
     else if (sb == 0x140)
       sb = 1;
-    r3 += r6;
-    r4 += r7;
-    r5 += r8;
-    r8 += 0xA;  /* gravity, bounce off the ground */
-    if (r5 > 0)
-      r8 = -r8;
     if (sb < 4)
       r2 = 5;
-    sb -= 1;
-    wr32(g, ip, r3);
-    wr32(g, ip + 4, r4);
-    wr32(g, ip + 8, r5);
-    wr32(g, ip + SPARK_V + 8, r8);
-    wr32(g, ip + SPARK_LIFE, sb);
-    u6 = (uint32_t)rd32(g, G_SPARK_SEED);
-    u7 = (uint32_t)rd32(g, G_SPARK_SEED + 4);
+    if (g->tick)
+    {
+      r3 += r6;
+      r4 += r7;
+      r5 += r8;
+      r8 += 0xA;  /* gravity, bounce off the ground */
+      if (r5 > 0)
+        r8 = -r8;
+      sb -= 1;
+      wr32(g, ip, r3);
+      wr32(g, ip + 4, r4);
+      wr32(g, ip + 8, r5);
+      wr32(g, ip + SPARK_V + 8, r8);
+      wr32(g, ip + SPARK_LIFE, sb);
+    }
     u8 = u6 + ror(u7, u6);
     u6 = u7 ^ ror(u8, u6);
     u7 = u8 ^ ror(u6, u8);
-    wr32(g, G_SPARK_SEED, (int32_t)u6);
-    wr32(g, G_SPARK_SEED + 4, (int32_t)u7);
+    if (g->tick)
+    {
+      wr32(g, G_SPARK_SEED, (int32_t)u6);
+      wr32(g, G_SPARK_SEED + 4, (int32_t)u7);
+    }
     a0 = (int32_t)(u6 & 0xFFF);
     a1 = (int32_t)(u7 & 0xFFF);
     a0 = a0 + asr(a0, 2) + asr(a0, 3);
@@ -1380,6 +1599,8 @@ static void particles(struct sr *g)
       a2 += TURN;
     world_insert(g, a0 & ~3, a1 & ~3, a2 & ~3, r3, r4, r5, 0, 0, sb, r2, 0x5B114);
   }
+  if (!g->tick)
+    return;
   r2 = 1 - rd32(g, V_WARN); /* flash colour for the next frame */
   wr32(g, V_WARN, r2);
   wr32(g, V_DOT, r2 == 0 ? 0x99 : 0xFF);
@@ -1429,17 +1650,19 @@ static void bump_pair(struct sr *g,
   r7 = shl(rd32(g, b + CAR_X), 3);
   r8 = shl(rd32(g, b + CAR_Y), 3);
   sb = shl(rd32(g, b + CAR_Z), 3);
-  /* Step both back along their velocities until they overlap (&5D400). */
+  /* Step both back along their velocities until they overlap (&5D400):
+   * a step's travel at a time, so a frame's at 10 Hz.
+   */
   for (ip = 8;;)
   {
     if (iabs(r7 - r4) <= lr && iabs(r8 - r5) <= lr && iabs(sb - r6) <= lr)
       break;
-    r4 -= rd32(g, a + CAR_VY);
-    r5 += rd32(g, a + CAR_VX);
-    r6 += rd32(g, a + CAR_VZ);
-    r7 -= rd32(g, b + CAR_VY);
-    r8 += rd32(g, b + CAR_VX);
-    sb += rd32(g, b + CAR_VZ);
+    r4 -= rate_step(g, rd32(g, a + CAR_VY));
+    r5 += rate_step(g, rd32(g, a + CAR_VX));
+    r6 += rate_step(g, rd32(g, a + CAR_VZ));
+    r7 -= rate_step(g, rd32(g, b + CAR_VY));
+    r8 += rate_step(g, rd32(g, b + CAR_VX));
+    sb += rate_step(g, rd32(g, b + CAR_VZ));
     if (--ip < 0)
       return;
   }
@@ -1452,7 +1675,7 @@ static void bump_pair(struct sr *g,
     far = 1;
   for (ip = 0x20;;)
   {
-    d = far ? 1 : -1;
+    d = far ? 1 : -1;    /* a quarter frame's travel, at any rate: a distance to part by */
     r4 += d * asr(rd32(g, a + CAR_VY), 2);
     r5 -= d * asr(rd32(g, a + CAR_VX), 2);
     r6 -= d * asr(rd32(g, a + CAR_VZ), 2);
@@ -1539,6 +1762,7 @@ void car_collide(struct sr *g)
   int32_t  r4;
   int32_t  r5;
   int32_t  r6;
+  int32_t  hz;
 
   list = (uint32_t)rd32(g, G_LIST);
   n = rd32(g, NCARS);
@@ -1556,7 +1780,17 @@ void car_collide(struct sr *g)
       if (iabs(rd32(g, b + CAR_X) - r4) > 0x100000 || iabs(rd32(g, b + CAR_Y) - r5) > 0x100000 ||
           iabs(rd32(g, b + CAR_Z) - r6) > 0x100000)
         continue;
-      bump_pair(g, a, b, r4, r5, r6);
+      if (!slow(g, a) || !slow(g, b))
+      {
+        bump_pair(g, a, b, r4, r5, r6);
+      }
+      else if (g->tick)   /* two 10 Hz cars bump as at 10 Hz, on their ticks */
+      {
+        hz = g->hz;
+        g->hz = ORIG_HZ;
+        bump_pair(g, a, b, r4, r5, r6);
+        g->hz = hz;
+      }
     }
   }
   particles(g);

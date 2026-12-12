@@ -57,4 +57,14 @@ int race_resume(struct sr *g);
 /* &71340: a replay back to its start, paused. */
 void race_rewind(struct sr *g);
 
+/* The recording at &75CCC, just loaded, to g->hz: its length, and its
+ * players' streams if they are not 10 Hz (race.c's "recordings at N Hz").
+ */
+void race_rescale(struct sr *g);
+
+/* The recording's length [&7BDF0] as its file holds it: in steps at the
+ * players' streams' rate.
+ */
+int32_t race_rec_length(struct sr *g);
+
 #endif
