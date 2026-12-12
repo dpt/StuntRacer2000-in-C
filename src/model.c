@@ -56,6 +56,11 @@ void model_matrix(struct sr *g)
   model_matrix_from(g, M_ANGLES, M_MATRIX);
 }
 
+/* The depth where the table's far part (&80 of depth an entry from &2800,
+ * each &2BF200 / depth) ends, at &51D04.
+ */
+#define PTAB_END 0x25D00
+
 /* &262F0 / &26288: perspective from the table at &4BB5C. */
 static void project(struct sr *g,
                     int32_t    x,
@@ -75,9 +80,17 @@ static void project(struct sr *g,
     if (d >= 0x400)
       sh = 11;
   }
-  else
+  else if (d < PTAB_END || g->far_scale <= 1)
   {
     q = rd32(g, PTAB + (uint32_t)((asr(d - 0x2800, 5) & ~3) + 0x5000));
+    sh = 14;
+  }
+  else
+  {
+    /* Port option: past PTAB_END the original reads whatever follows the
+     * table. With a longer draw distance divide as project_div does.
+     */
+    q = arc_div(0x2BF200, d);
     sh = 14;
   }
   *px = mulsh(x, q, sh);
@@ -380,12 +393,20 @@ static int back_face(struct sr *g, uint32_t p)
   int32_t ay;
   int32_t bx;
   int32_t by;
+  int32_t cross;
 
   ax = rd32(g, p + 8) - rd32(g, p);
   ay = rd32(g, p + 12) - rd32(g, p + 4);
   bx = rd32(g, p + 16) - rd32(g, p + 8);
   by = rd32(g, p + 20) - rd32(g, p + 12);
-  return (int32_t)((uint32_t)ax * (uint32_t)by - (uint32_t)bx * (uint32_t)ay) < 0;
+  cross = (int32_t)((uint32_t)ax * (uint32_t)by - (uint32_t)bx * (uint32_t)ay);
+  /* Port option: with a longer draw distance (g->far_scale) models are drawn
+   * small enough for faces to project to zero area. The original draws those
+   * as lines, back faces included, so cull them too.
+   */
+  if (g->far_scale > 1)
+    return cross <= 0;
+  return cross < 0;
 }
 
 static int culls(struct sr *g)
@@ -617,7 +638,10 @@ void model_draw(struct sr *g, uint32_t e)
   dist = rd32(g, e + 0x10);
   if (rd32(g, M_VIEW) == 0x1F)
     dist = asr(dist, 1);
-  wr32(g, M_DIST, dist);
+  /* Port option: the faces' distance thresholds limit what is drawn more
+   * than the radius does, so a longer draw distance scales them too.
+   */
+  wr32(g, M_DIST, g->far_scale > 1 ? dist / g->far_scale : dist);
   type = rd32(g, e + 0xC);
   wr32(g, M_TYPE, type);
   h = (uint32_t)rd32(g, MODELS + (uint32_t)type * 4);
@@ -667,6 +691,28 @@ void model_draw(struct sr *g, uint32_t e)
  * furthest model) down to the smallest.
  */
 
+/* The list has no bound in the original: past 200 nodes (&960 bytes) it
+ * overwrites world_probe's literals at &23B98. A longer draw distance
+ * (g->far_scale) can sort more than that, so nodes from there on go to
+ * g->sort_spill instead. Words are addressed by their offset in the list.
+ */
+#define SORT_ROOM 0x960
+
+static int32_t sort_rd(struct sr *g, int32_t off)
+{
+  if (off < SORT_ROOM)
+    return rd32(g, L_BUF + (uint32_t)off);
+  return g->sort_spill[(off - SORT_ROOM) / 4];
+}
+
+static void sort_wr(struct sr *g, int32_t off, int32_t v)
+{
+  if (off < SORT_ROOM)
+    wr32(g, L_BUF + (uint32_t)off, v);
+  else
+    g->sort_spill[(off - SORT_ROOM) / 4] = v;
+}
+
 /* &2313C */
 void model_sort_reset(struct sr *g)
 {
@@ -683,15 +729,15 @@ void model_sort_reset(struct sr *g)
  */
 static void sort_insert(struct sr *g, uint32_t e, int32_t key, int32_t *sl)
 {
-  int32_t  used;
-  uint32_t node;
-  int32_t  min;
-  int32_t  next;
-  uint32_t p;
-  uint32_t prev;
+  int32_t used;
+  int32_t min;
+  int32_t next;
+  int32_t p;
+  int32_t prev;
 
   used = rd32(g, L_USED);
-  node = L_BUF + (uint32_t)used;
+  if (used >= (int32_t)(SORT_ROOM + sizeof g->sort_spill))
+    return;   /* never: the spill holds a node for each display-list entry */
   min = rd32(g, L_MIN);
   if (key <= min || min < 0)
   {
@@ -701,8 +747,8 @@ static void sort_insert(struct sr *g, uint32_t e, int32_t key, int32_t *sl)
       wr32(g, L_HEAD, used);
     }
     wr32(g, L_MIN, key);
-    p = L_BUF + (uint32_t)rd32(g, L_MINNODE);
-    wr32(g, p + 8, (int32_t)(node - p));
+    p = rd32(g, L_MINNODE);
+    sort_wr(g, p + 8, used - p);
     wr32(g, L_MINNODE, used);
     next = 0;
   }
@@ -714,37 +760,37 @@ static void sort_insert(struct sr *g, uint32_t e, int32_t key, int32_t *sl)
   }
   else
   {
-    p = L_BUF + (uint32_t)rd32(g, L_HEAD);
+    p = rd32(g, L_HEAD);
     prev = p;
-    while (key < rd32(g, p + 4))
+    while (key < sort_rd(g, p + 4))
     {
       prev = p;
-      p += (uint32_t)rd32(g, p + 8);
+      p += sort_rd(g, p + 8);
     }
-    next = (int32_t)(prev + (uint32_t)rd32(g, prev + 8) - node);
-    wr32(g, prev + 8, (int32_t)(node - prev));
+    next = prev + sort_rd(g, prev + 8) - used;
+    sort_wr(g, prev + 8, used - prev);
     *sl = next;
   }
-  wr32(g, node, (int32_t)e);
-  wr32(g, node + 4, key);
-  wr32(g, node + 8, next);
+  sort_wr(g, used, (int32_t)e);
+  sort_wr(g, used + 4, key);
+  sort_wr(g, used + 8, next);
   wr32(g, L_USED, used + 12);
 }
 
 /* &25E3C: draw the list, furthest first. */
 static void sort_draw(struct sr *g)
 {
-  uint32_t p;
-  int32_t  next;
+  int32_t p;
+  int32_t next;
 
-  p = L_BUF + (uint32_t)rd32(g, L_HEAD);
+  p = rd32(g, L_HEAD);
   for (;;)
   {
-    model_draw(g, (uint32_t)rd32(g, p));
-    next = rd32(g, p + 8);
+    model_draw(g, (uint32_t)sort_rd(g, p));
+    next = sort_rd(g, p + 8);
     if (next == 0)
       break;
-    p += (uint32_t)next;
+    p += next;
   }
 }
 
@@ -906,6 +952,8 @@ void model_scene(struct sr *g,
     {
       sh = rd32(g, M_VIEW) & 0xFF;
       rad -= asr(rad, sh > 31 ? 31 : sh);
+      if (g->far_scale > 1)
+        rad *= g->far_scale;   /* port option: a longer draw distance */
       sl = rd32(g, hd + MODEL_FAR);
       x -= camx;
       wr32(g, S_RAW, x);

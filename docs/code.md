@@ -340,6 +340,17 @@ banks of &A000 bytes from `&1FEC000`. A colour byte holds two nibbles: even
 pixels take the low one and odd pixels the high one. Polygons swap the nibbles
 on every other row, so two-nibble colours dither. Lines (`n` = 2) do not swap,
 and their single edge pixels take the swapped nibble.
+The swap starts afresh at each polygon's top row, so neighbouring faces whose
+tops differ in parity don't join, and a face's pattern flips as its top moves.
+The port's `SR_DITHER` (on unless 0) starts odd-topped polygons swapped
+instead, fixing the pattern to the window's rows.
+
+A polygon row from x to x + w fills w + 1 pixels, except that w = 0 fills none.
+A face under two pixels wide, such as a distant checkpoint pole, so flickers
+between nothing and two pixels as its projected edges round. The port's
+`SR_THIN` (on unless 0) fills one pixel for such rows, except at the window's
+sides: a face off the screen has both edges clamped there, so every row has
+w = 0.
 
 `&C6B0` (R0 = points, R1 = colour, R2 = count 2–8) moves the points by half the
 window in place, copies the first point after the last, walks each edge into
@@ -388,6 +399,16 @@ the model radius, behind its far threshold (header `+&10`) or off the
 screen. Models with cull mode 0 or 2 are drawn at once. The others go into a
 list sorted by depth (`&23164`) and are drawn furthest first (`&25E3C`) after
 the walk.
+
+The model radius is the draw distance: the largest on the tracks is &F500.
+The port's `SR_FAR` (1 unless set) multiplies it. Two limits of the original
+come with it. The sort list has room for 200 nodes before `world_probe`'s
+literals at `&23B98` (a race uses about 60), so the C puts any nodes past
+that in an array of its own. The projection table's far part ends at
+`&51D04` (depth &25D00), which a radius of &F500 passes when doubled, so
+beyond it the C divides (&2BF200 / depth, as the table's entries are). Faces
+drop out by their own distance thresholds, which limit what is drawn more
+than the radius does, so `SR_FAR` divides the distance tested against them.
 
 Entries of negative type keep their world position and compare their depth
 with whatever R10 holds: the far threshold of an earlier entry, a list offset

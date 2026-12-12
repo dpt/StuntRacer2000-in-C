@@ -119,6 +119,20 @@ its speed, 1 to 3. Only one driver may have the mouse. Adjust on
 Keyboard or Joystick opens a screen to redefine the keys and the
 controller's buttons.
 
+### Environment variables
+
+The host reads these when it starts. Each changes the game from the original, or helps with testing.
+
+| Variable    | Default | Effect                                                                                                                                       |
+| ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SR_DITHER` | 1       | 1 fixes the polygon dither pattern to the screen's rows, so adjacent faces join. 0 for the original's, which starts afresh on each polygon. |
+| `SR_THIN`   | 1       | 1 draws one pixel for a polygon's zero-width rows, so distant checkpoint poles stop flickering. 0 for the original's, which draws none.     |
+| `SR_FAR`    | 1       | Multiplies the draw distance. 1 is the original's; 2 or more shows more of the track ahead.                                                 |
+| `SR_HZ`     | 60      | Race steps a second, rounded to a multiple of 10 from 10 to 120. 10 is the original's.                                                      |
+| `SR_SHOT`   | unset   | Saves frame N as `shot.ppm` in the current directory, then quits.                                                                           |
+
+For example, `SR_FAR=2 ./build/sr2000 path/to/SR2000`.
+
 ## Layout
 
 | Path     | Contents                                                                                                                                                                                                   |

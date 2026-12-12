@@ -58,6 +58,10 @@ struct sr
   int32_t      tick;                   /* 1 on a race step that starts a 10 Hz frame */
   struct grip  grip[CAR_COUNT];        /* car.c's grip at N Hz, by car record */
   struct ahead ahead[CAR_COUNT];       /* car.c's 10 Hz cars, by car record */
+  int          dither;                 /* 1 to lock polygon dither to the window's rows (poly.c's fill), 0 as the original */
+  int          thin;                   /* 1 to draw a pixel for a polygon's zero-width rows (poly.c's fill), 0 as the original */
+  int          far_scale;              /* the models' radii multiplied by this (model.c's scene), 1 or less as the original */
+  int32_t      sort_spill[0x1F5 * 3];  /* sort-list nodes past the original's room (model.c) */
   uint8_t      names[17 * 6 * 16];     /* the computer drivers' names */
   char         name[16];               /* game_ai_name's and name_at's result */
   uint8_t      text[256][8];           /* Code.SRText's characters (load_text) */

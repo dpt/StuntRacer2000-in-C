@@ -262,6 +262,12 @@ static void fill(struct sr *g)
   pat = rd8(g, P_COLOUR);
   top = rd32(g, P_TOP);
   rows = rd32(g, P_BOTTOM) - top;
+  /* Port option: the original starts each polygon's pattern on its top row,
+   * so neighbours with tops of opposite parity don't join and a polygon's
+   * pattern flips as its top moves. g->dither locks it to the window's rows.
+   */
+  if (g->dither && (top & 1))
+    pat = (pat >> 4 | pat << 4) & 0xFF;
   a = EDGE_L + (uint32_t)top * 8;
   row = (uint32_t)rd32(g, P_SCREEN) + (uint32_t)top * ROW;
   for (;;)
@@ -275,7 +281,15 @@ static void fill(struct sr *g)
       l = r;
       r = t;
     }
-    poly_span(g, row, l, r - l, pat, (pat >> 4 | pat << 4) & 0xFF);
+    /* Port option: a span of width 0 draws nothing, so a polygon under two
+     * pixels wide (a distant checkpoint pole) flickers between none and two
+     * as its edges round. g->thin draws one pixel instead, but not at the
+     * window's sides, where both edges of a row off the screen are clamped.
+     */
+    if (g->thin && l == r && l > 0 && l < rd32(g, P_W))
+      put_nibble(g, row, l, l & 1 ? pat >> 4 : pat & 0xF);
+    else
+      poly_span(g, row, l, r - l, pat, (pat >> 4 | pat << 4) & 0xFF);
     if (--rows < 0)
       break;
     pat = (pat >> 4 | pat << 4) & 0xFF;

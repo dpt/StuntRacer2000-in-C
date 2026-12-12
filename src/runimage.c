@@ -2442,6 +2442,9 @@ int sr_run(struct sr *g, const struct sr_host *h)
   p->g = g;
   p->h = h;
   g->hz = h->hz <= ORIG_HZ ? ORIG_HZ : h->hz >= MAX_HZ ? MAX_HZ : (h->hz + 5) / ORIG_HZ * ORIG_HZ;
+  g->dither = h->dither != 0;
+  g->thin = h->thin != 0;
+  g->far_scale = h->far_scale;
   ok = run(p);
   free(p);
   return ok;

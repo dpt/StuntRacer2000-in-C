@@ -508,6 +508,12 @@ int main(int argc, char **argv)
   h.shot_at = env != NULL ? atoi(env) : -1;
   env = getenv("SR_HZ");
   h.hz = env != NULL && atoi(env) > 0 ? atoi(env) : 60;  /* unset or not a number: 60 */
+  env = getenv("SR_DITHER");
+  h.dither = env == NULL || atoi(env) != 0;  /* unset: on; 0 for the original's */
+  env = getenv("SR_THIN");
+  h.thin = env == NULL || atoi(env) != 0;    /* unset: on; 0 for the original's */
+  env = getenv("SR_FAR");
+  h.far_scale = env != NULL ? atoi(env) : 1; /* unset: 1, the original's */
   h.draw = draw;
   h.delay = delay;
   h.ticks = ticks;
